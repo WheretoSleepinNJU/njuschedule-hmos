@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 教务导入新增三所学校：北京航空航天大学本科生、南京师范大学本科生、复旦大学研究生
+
 ### 工程
 
 - 新增 `dev` product：`com.njuschedulenext.jesse.dev` +「呢喃课表 开发版」，可与 AppGallery 正式版共存
