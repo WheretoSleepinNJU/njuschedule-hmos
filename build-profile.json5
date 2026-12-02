@@ -13,6 +13,26 @@
             "useNormalizedOHMUrl": true
           }
         }
+      },
+      {
+        "name": "dev",
+        "bundleName": "com.njuschedulenext.jesse.dev",
+        "label": "$string:app_name_dev",
+        "targetSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "resource": {
+          "directories": [
+            "./AppScope/resources",
+            "./AppScope/dev/resources"
+          ]
+        },
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
       }
     ],
     "buildModeSet": [
@@ -33,6 +53,12 @@
           "name": "default",
           "applyToProducts": [
             "default"
+          ]
+        },
+        {
+          "name": "dev",
+          "applyToProducts": [
+            "dev"
           ]
         }
       ]

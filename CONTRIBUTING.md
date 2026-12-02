@@ -19,8 +19,8 @@
 git clone https://github.com/WheretoSleepinNJU/njuschedule-hmos.git
 cd njuschedule-hmos
 
-# 构建（未签名 HAP）
-devecocli build
+# 构建（未签名 HAP）；日常开发用 dev product，包名独立，可与正式版共存
+devecocli build --product dev
 
 # 静态检查
 devecocli check arkts $(find entry/src/main/ets -name '*.ets' | tr '\n' ' ')
@@ -29,9 +29,14 @@ devecocli check lint
 # 真机签名（本机配置，不要提交）
 cp external-signing-config.example.json external-signing-config.json
 # 按示例填写证书 / Profile / keystore 与口令后：
-devecocli build
-# 产物：entry/build/default/outputs/default/entry-default-signed.hap
+devecocli build --product dev
+# 产物：entry/build/dev/outputs/dev/entry-dev-signed.hap
 ```
+
+> 注意：签名的 Profile 与 `bundleName` 绑定。要给 `dev` product 签名，需要在 AGC 为
+> `com.njuschedulenext.jesse.dev` 单独申请调试 Profile，并在
+> `external-signing-config.json` 的 `productSigningConfigs` 中把 `dev` 指向该签名配置；
+> 不要把正式包的 Profile 复用到 `dev`。
 
 更详细的命令与目录说明见 [docs/README.md](docs/README.md)，仓库级开发约定见 [AGENTS.md](AGENTS.md)。
 
@@ -40,7 +45,7 @@ devecocli build
 您的更改应该通过构建与静态检查：
 
 ```bash
-devecocli build
+devecocli build --product dev
 devecocli check arkts $(find entry/src/main/ets -name '*.ets' | tr '\n' ' ')
 devecocli check lint
 ```

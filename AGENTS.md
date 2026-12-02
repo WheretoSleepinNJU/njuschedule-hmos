@@ -42,6 +42,9 @@ devecocli ui screenshot --device <serial> --path /tmp/shot.png
 
 - 签名材料不入库：`build-profile.json5` 的 `signingConfigs` 保持为空；本机签名放 `external-signing-config.json`（已 gitignore，示例见 `external-signing-config.example.json`），由根 `hvigorfile.ts` 条件注入。
 - 提交前必须通过 build + check arkts；涉及 UI 的改动需真机验证（使用 Demo 数据）。
+- 构建产物分 `default` / `dev` 两个 product，**不为分支写死不同包名**：
+  - `dev`：`devecocli build --product dev`，包名 `com.njuschedulenext.jesse.dev`，应用名「呢喃课表 开发版」，可与 AppGallery 正式版共存；
+  - `default`：`devecocli build --product default --build-mode release`，正式包名与应用名，仅用于发版。
 
 ## 3. UI 与代码约定
 
@@ -77,12 +80,13 @@ entry/src/main/ets/
 
 ## 5. Git 与提交
 
-- 分支：`main` 为公开/发布基线，`develop` 为集成分支；功能/修复从 `develop` 拉 `feature/<topic>`，完成后合回。
+- 分支职责（详见 [docs/branch-and-build-strategy.md](docs/branch-and-build-strategy.md)）：
+  - `main`（远程 `origin/main`）**只发版**：接收 `develop` 的发布合并与 `v*` tag，不直接开发；
+  - `develop`（远程 `origin/develop`）为集成分支：功能/修复从 `develop` 拉 `feature/<topic>`，完成后合回；
+  - 本地 `public-main` 是 `origin/main` 的**只读镜像**：只用 `git pull --ff-only` 同步，不在其上开发或提交。
 - 提交信息使用 `type: 描述`（如 `feat: 课表周视图`、`fix: 分享码多帧合并`），遵循 Conventional Commits。
 - 不提交构建产物、签名材料、密钥、设备序列号、真实课表/账号等敏感信息。
 - 推荐小步提交；一个 PR 只解决一件事。
-- **公开仓库只在功能完成并验证通过、准备发布时更新**：调试过程中的提交保留在本地 `develop`，
-  不要随改随推；需要发布时再把完成的功能批量同步到 `public-main` 并推送。
 
 ## 6. 文档
 

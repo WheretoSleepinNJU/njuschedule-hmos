@@ -25,6 +25,27 @@
   "targets": [
     {
       "name": "default"
+    },
+    {
+      "name": "dev",
+      "resource": {
+        "directories": [
+          "./src/main/resources",
+          "./src/dev/resources"
+        ]
+      },
+      "source": {
+        "abilities": [
+          {
+            "name": "EntryAbility",
+            "label": "$string:EntryAbility_label_dev"
+          },
+          {
+            "name": "EntryFormAbility",
+            "label": "$string:widget_label_dev"
+          }
+        ]
+      }
     }
   ]
 }
