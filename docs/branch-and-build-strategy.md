@@ -62,6 +62,36 @@ entry/build/dev/outputs/dev/entry-dev-signed.hap
 entry/build/default/outputs/default/entry-default-signed.hap
 ```
 
+### 签名
+
+两个 product 的 Profile 与 `bundleName` 一一绑定，必须分开申请：
+
+| product | Profile 绑定包名 | 存放位置 |
+| --- | --- | --- |
+| `dev` | `com.njuschedulenext.jesse.dev` | `~/.ohos/config/default_njuschedule-hmos-dev_*.p7b` |
+| `default` | `com.njuschedulenext.jesse` | `~/.ohos/config/default_njuschedule-hmos_*.p7b` |
+
+本地 `external-signing-config.json` 中通过 `productSigningConfigs` 分别指向：
+
+```json
+{
+  "productSigningConfigs": {
+    "default": "localRelease",
+    "dev": "localDev"
+  }
+}
+```
+
+`localDev` 复用同一张调试证书与 keystore，只替换 `profile` 字段。
+Profile、证书与 keystore 一律只放在 `~/.ohos/config/` 与私有目录，不进入仓库。
+
+若复用正式包的 Profile 给 `dev` 签名，会报：
+
+```text
+00303074 Configuration Error
+The bundleName in app.json5 does not match the bundleName in the generated SigningConfigs
+```
+
 ### 数据隔离
 
 两个 product 的 `bundleName` 不同，数据库、preferences、系统日历账户与分享行为天然隔离，
@@ -87,6 +117,19 @@ entry/build/default/outputs/default/entry-default-signed.hap
 ```bash
 git switch public-main && git fetch origin && git pull --ff-only
 ```
+
+### 共存验证（模拟器）
+
+```bash
+devecocli emulator start ui_tablet
+devecocli build --product default
+devecocli build --product dev
+hdc -t 127.0.0.1:5555 install entry/build/default/outputs/default/entry-default-signed.hap
+hdc -t 127.0.0.1:5555 install entry/build/dev/outputs/dev/entry-dev-signed.hap
+hdc -t 127.0.0.1:5555 shell bm dump -a | grep njuschedulenext
+```
+
+预期桌面上同时出现「呢喃课表」与「呢喃课表 开发版」两个图标，且两者数据互不影响。
 
 ## 4. CI
 
