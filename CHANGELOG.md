@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 工程
+
+- 新增 `dev` product：`com.njuschedulenext.jesse.dev` +「呢喃课表 开发版」，可与 AppGallery 正式版共存
+- 分支模型规范：`main` 只发版、`develop` 集成、`public-main` 为远程 `main` 只读镜像
+
 ## [0.3.3] - 2026-11-23（课程与导入页布局优化）
 
 发布版本：`versionName 0.3.3`，`versionCode 1000303`。
