@@ -83,7 +83,7 @@ entry/src/main/ets/
 - 分支职责（详见 [docs/branch-and-build-strategy.md](docs/branch-and-build-strategy.md)）：
   - `main`（远程 `origin/main`）**只发版**：接收 `develop` 的发布合并与 `v*` tag，不直接开发；
   - `develop`（远程 `origin/develop`）为集成分支：功能/修复从 `develop` 拉 `feature/<topic>`，完成后合回；
-  - 本地 `public-main` 是 `origin/main` 的**只读镜像**：只用 `git pull --ff-only` 同步，不在其上开发或提交。
+  - 开发只在 `develop` 进行，`main` 仅在发版时合并 `develop` 并推送。
 - 提交信息使用 `type: 描述`（如 `feat: 课表周视图`、`fix: 分享码多帧合并`），遵循 Conventional Commits。
 - 不提交构建产物、签名材料、密钥、设备序列号、真实课表/账号等敏感信息。
 - 推荐小步提交；一个 PR 只解决一件事。
