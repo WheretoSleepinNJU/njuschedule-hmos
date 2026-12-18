@@ -136,10 +136,9 @@ export struct TimetableWeekPage {
                 CourseBlock({
                   course: block.course,
                   color: block.color,
-                  heightPx: block.h,
+                  blockHeight: block.h,
                   faded: block.faded,
                   conflictCount: block.conflictCount,
-                  showPlace: true,
                   showTeacher: this.classHeight >= 60,
                   onTap: () => {
                     if (block.conflictCount > 1) {
