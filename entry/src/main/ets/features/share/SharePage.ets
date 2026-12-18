@@ -13,8 +13,7 @@ import {
 import { common } from '@kit.AbilityKit';
 import { generateBarcode, scanBarcode, scanCore } from '@kit.ScanKit';
 import { image } from '@kit.ImageKit';
-import { pasteboard } from '@kit.BasicServicesKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { Colors, FontSize, HdsMetrics, Radius, Spacing } from '../../common/design/Tokens';
 import { SettingsItemGroup } from '../../common/ui/SettingsListItems';
 import { Feedback } from '../../common/ui/Feedback';
@@ -59,12 +58,9 @@ export struct SharePage {
   /** 二维码帧（Scan Kit 单张上限 512 字符，超长分享码需多张）。 */
   @Local qrFrames: string[] = [];
   @Local qrIndex: number = 0;
-  @Local busy: boolean = true;
+  @Local loading: boolean = true;
   /** 正在生成下一张二维码，避免快速切换导致旧结果覆盖新帧。 */
   @Local rendering: boolean = false;
-  /** 已有二维码时原地重新生成，不隐藏旧图。
-   */
-  @Local regenerating: boolean = false;
   @Local exportingIcs: boolean = false;
   /** 标题栏四点菜单是否展开。 */
   @Local actionsMenuOpen: boolean = false;
@@ -79,10 +75,7 @@ export struct SharePage {
   }
 
   private async load(): Promise<void> {
-    // 重新生成时保留现有二维码，仅在新图生成成功后替换，避免整页闪屏。
-    const hasExistingQr: boolean = this.pixelMap !== undefined;
-    this.busy = !hasExistingQr;
-    this.regenerating = hasExistingQr;
+    this.loading = true;
     this.errorText = '';
     try {
       const table: CourseTable | null = await CourseTableRepository.getById(this.store.tableId);
@@ -93,16 +86,17 @@ export struct SharePage {
       this.courses = await CourseRepository.getAll(table.id);
       this.table = table;
       const stats: ShareCodeStats = await ShareCodec.encode(table.name, table.data, this.courses);
+      const frames = ShareCodec.splitQrFrames(stats.code);
+      // 生成期间保留旧图，新帧组和首张码图同时切换。
+      this.pixelMap = await this.createQr(frames[0]);
       this.stats = stats;
-      this.qrFrames = ShareCodec.splitQrFrames(stats.code);
+      this.qrFrames = frames;
       this.qrIndex = 0;
-      await this.renderQr(this.qrFrames.length > 0 ? this.qrFrames[0] : stats.code);
     } catch (err) {
       const message: string = err instanceof Error ? err.message : '未知错误';
       this.errorText = `生成分享码失败：${message}`;
     } finally {
-      this.busy = false;
-      this.regenerating = false;
+      this.loading = false;
     }
   }
 
@@ -122,29 +116,19 @@ export struct SharePage {
     }
   }
 
-  private async renderQr(content: string): Promise<void> {
-    const pixelMap: image.PixelMap | undefined = await this.createQr(content);
-    if (pixelMap !== undefined) {
-      this.pixelMap = pixelMap;
-    }
-  }
-
   /** 切换二维码帧（多帧分享码）；保留旧码图直到新码图生成完成，避免闪烁。 */
   private async gotoFrame(next: boolean): Promise<void> {
-    const total: number = this.qrFrames.length;
-    if (total <= 1 || this.rendering) {
+    const frames = this.qrFrames;
+    if (frames.length <= 1 || this.loading || this.rendering) {
       return;
     }
-    const index: number = (this.qrIndex + (next ? 1 : total - 1)) % total;
-    this.qrIndex = index;
+    const index = (this.qrIndex + (next ? 1 : -1) + frames.length) % frames.length;
     this.rendering = true;
-    try {
-      const pixelMap: image.PixelMap | undefined = await this.createQr(this.qrFrames[index]);
-      if (pixelMap !== undefined && this.qrIndex === index) {
-        this.pixelMap = pixelMap;
-      }
-    } finally {
-      this.rendering = false;
+    const pixelMap = await this.createQr(frames[index]);
+    this.rendering = false;
+    if (pixelMap !== undefined && frames === this.qrFrames) {
+      this.pixelMap = pixelMap;
+      this.qrIndex = index;
     }
   }
 
@@ -282,7 +266,6 @@ export struct SharePage {
   }
 
   private actionMenuItems(): MenuElement[] {
-    const ready = !this.busy && !this.regenerating;
     return [
       {
         value: '扫一扫',
@@ -295,7 +278,7 @@ export struct SharePage {
       {
         value: '复制分享码',
         icon: $r('sys.symbol.text_clipboard'),
-        enabled: ready && this.stats.code !== '',
+        enabled: !this.loading && this.stats.code !== '',
         action: () => {
           this.actionsMenuOpen = false;
           this.copyCode();
@@ -304,7 +287,7 @@ export struct SharePage {
       {
         value: '导出为 ICS 文件',
         icon: $r('sys.symbol.calendar'),
-        enabled: ready && this.table.id > 0 && !this.exportingIcs,
+        enabled: !this.loading && this.table.id > 0 && !this.exportingIcs,
         action: () => {
           this.actionsMenuOpen = false;
           this.exportIcs();
@@ -313,7 +296,7 @@ export struct SharePage {
       {
         value: '重新生成',
         icon: $r('sys.symbol.arrow_clockwise'),
-        enabled: ready,
+        enabled: !this.loading,
         action: () => {
           this.actionsMenuOpen = false;
           this.load();
@@ -328,7 +311,7 @@ export struct SharePage {
     Button(next ? '下一张' : '上一张', { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL })
       .controlSize(ControlSize.SMALL)
       .fontColor(this.store.accentDisplay)
-      .enabled(!this.rendering)
+      .enabled(!this.loading && !this.rendering)
       .onClick(() => {
         this.gotoFrame(next);
       })
@@ -339,12 +322,7 @@ export struct SharePage {
     Column({ space: Spacing.Md }) {
       // 固定二维码占位，加载/失败/成功都保持同一尺寸，避免切换帧时布局跳动。
       Stack() {
-        if (this.busy) {
-          LoadingProgress()
-            .width(36)
-            .height(36)
-            .color(this.store.accentDisplay)
-        } else if (this.pixelMap !== undefined) {
+        if (this.pixelMap !== undefined) {
           Image(this.pixelMap)
             .width('100%')
             .height('100%')
@@ -353,6 +331,11 @@ export struct SharePage {
             .onClick(() => {
               this.gotoFrame(true);
             })
+        } else if (this.loading) {
+          LoadingProgress()
+            .width(36)
+            .height(36)
+            .color(this.store.accentDisplay)
         } else {
           Column({ space: Spacing.Sm }) {
             SymbolGlyph($r('sys.symbol.qrcode'))
@@ -369,7 +352,7 @@ export struct SharePage {
           .padding(Spacing.Md)
           .justifyContent(FlexAlign.Center)
         }
-        if (this.regenerating) {
+        if (this.loading && this.pixelMap !== undefined) {
           Row({ space: Spacing.Sm }) {
             LoadingProgress()
               .width(18)
@@ -393,7 +376,6 @@ export struct SharePage {
           Text(`第 ${this.qrIndex + 1} / ${this.qrFrames.length} 张`)
             .fontSize(FontSize.BodySm)
             .fontColor(Colors.TextSecondary)
-            .textAlign(TextAlign.Center)
           this.frameButton(true)
         }
         Text('点击二维码也可切换。请在另一台设备上依次扫描全部二维码，收齐后会自动导入。')
