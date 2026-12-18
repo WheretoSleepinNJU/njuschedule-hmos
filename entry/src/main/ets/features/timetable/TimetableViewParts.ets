@@ -74,10 +74,10 @@ export struct TimetableActionButton {
             .width('100%')
             .height('100%')
             .borderRadius(Radius.Round)
-            .backgroundColor('#E6' + this.store.accentDisplay.substring(1))
+            .backgroundColor(this.store.accentDisplay)
+            .opacity(0.9)
           SymbolGlyph(this.icon)
             .fontSize($r('sys.float.Title_M'))
-            .fontColor([this.store.accentDisplay])
             .blendMode(BlendMode.DST_OUT, BlendApplyType.OFFSCREEN)
           // 先挖出角标圆底，再绘制数字，避免数字也被混合模式擦除。
           Circle()
