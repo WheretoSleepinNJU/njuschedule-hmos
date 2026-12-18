@@ -13,7 +13,7 @@
  * 展示零件与数据源见 TimetableViewParts.ets，四个半模态内容见 TimetableSheets.ets。
  */
 import { Feedback } from '../../common/ui/Feedback';
-import { curves } from '@kit.ArkUI';
+import { ColorMetrics, curves } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { motion } from '@kit.MultimodalAwarenessKit';
 import { image } from '@kit.ImageKit';
@@ -276,6 +276,31 @@ export struct TimetableView {
 
   private daysCount(): number {
     return this.store.showWeekend ? 7 : 5;
+  }
+
+  // 华为 Canvas FAQ faqs-arkui-1049：onReady 在初始化和尺寸变化时重绘。
+  // 各周共用同一画布，节次行数改变会改变画布高度，左右翻周不参与绘制。
+  private gridContext: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
+
+  @Monitor('store.isDark', 'store.classHeight')
+  private drawGridLines(): void {
+    const ctx = this.gridContext;
+    const width = ctx.width;
+    const height = ctx.height;
+    if (width <= 0 || height <= 0) {
+      return;
+    }
+    ctx.clearRect(0, 0, width, height);
+    ctx.strokeStyle = ColorMetrics.resourceColor(Colors.GridLine).color;
+    ctx.lineWidth = TimetableMetrics.GridLineWidth;
+    ctx.setLineDash([Spacing.Xs, Spacing.Xs]);
+    ctx.beginPath();
+    for (let i = 1; i <= this.periods.length; i++) {
+      const y = Math.min(i * this.store.classHeight, height - TimetableMetrics.GridLineWidth / 2);
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+    }
+    ctx.stroke();
   }
 
   private gridHeight(): number {
@@ -645,65 +670,74 @@ export struct TimetableView {
             todayColumn: this.todayColumnFor(this.store.tmpWeekIndex),
             showDate: this.store.showDate
           })
-          // 一周一页，时间列+节次虚线+课程块都在周页面内，随周一起滚动/滑动
-          Swiper(this.weekSwiper) {
-            LazyForEach(this.weekPages, (weekValue: number) => {
-              TimetableWeekPage({
-                week: weekValue,
-                periods: this.periods,
-                classHeight: this.store.classHeight,
-                showClassTime: this.store.showClassTime,
-                blocksByDay: this.blocksByDay(weekValue),
-                gridHeight: this.gridHeight(),
-                onOpenCourse: (course: Course): void => {
-                  this.openDetail(course);
-                },
-                onOpenMulti: (group: Course[]): void => {
-                  this.openMulti(group);
-                },
-                onDeleteCourse: (course: Course): void => {
-                  this.confirmDelete(course);
-                }
+          Stack({ alignContent: Alignment.TopStart }) {
+            Canvas(this.gridContext)
+              .width('100%')
+              .height(this.gridHeight())
+              .onReady(() => {
+                this.drawGridLines();
               })
-                .reuse({ reuseId: (): string => 'TimetableWeekPage' })
-            }, (weekValue: number) => `week-page-${weekValue}`)
+              .hitTestBehavior(HitTestMode.None)
+            Swiper(this.weekSwiper) {
+              LazyForEach(this.weekPages, (weekValue: number) => {
+                TimetableWeekPage({
+                  week: weekValue,
+                  periods: this.periods,
+                  classHeight: this.store.classHeight,
+                  showClassTime: this.store.showClassTime,
+                  blocksByDay: this.blocksByDay(weekValue),
+                  gridHeight: this.gridHeight(),
+                  onOpenCourse: (course: Course): void => {
+                    this.openDetail(course);
+                  },
+                  onOpenMulti: (group: Course[]): void => {
+                    this.openMulti(group);
+                  },
+                  onDeleteCourse: (course: Course): void => {
+                    this.confirmDelete(course);
+                  }
+                })
+                  .reuse({ reuseId: (): string => 'TimetableWeekPage' })
+              }, (weekValue: number) => `week-page-${weekValue}`)
+            }
+            .width('100%')
+            .height(this.gridHeight())
+            .loop(false)
+            .indicator(false)
+            .duration(280)
+            .cachedCount(1)
+            .onAppear(() => {
+              // 初次进入：跳到当前周（等价 PageController(initialPage: tmpWeek-1)）
+              const target: number = Math.max(0, Math.min(this.store.tmpWeekIndex - 1, LegacyConfig.MAX_WEEKS - 1));
+              this.currentIndex = target;
+              setTimeout(() => {
+                try {
+                  this.weekSwiper.changeIndex(target);
+                } catch (err) {
+                  console.warn(`[Timetable] init page failed: ${JSON.stringify(err)}`);
+                }
+              }, 0);
+            })
+            // 用户滑动开始即更新顶部周次（标题响应快）；但不改 Swiper 页码，避免动画中重设导致闪动
+            .onAnimationStart((index: number, targetIndex: number) => {
+              if (targetIndex === index || targetIndex + 1 === this.store.tmpWeekIndex) {
+                return;
+              }
+              this.userSwiping = true;
+              this.changeWeek(targetIndex + 1);
+              this.refreshCurrentWeekData();
+            })
+            .onChange((index: number) => {
+              this.currentIndex = index;
+              this.userSwiping = false;
+              const target: number = index + 1;
+              if (target !== this.store.tmpWeekIndex) {
+                this.changeWeek(target);
+                this.refreshCurrentWeekData();
+              }
+            })
           }
           .width('100%')
-          .height(this.gridHeight())
-          .loop(false)
-          .indicator(false)
-          .duration(280)
-          .cachedCount(1)
-              .onAppear(() => {
-                // 初次进入：跳到当前周（等价 PageController(initialPage: tmpWeek-1)）
-                const target: number = Math.max(0, Math.min(this.store.tmpWeekIndex - 1, LegacyConfig.MAX_WEEKS - 1));
-                this.currentIndex = target;
-                setTimeout(() => {
-                  try {
-                    this.weekSwiper.changeIndex(target);
-                  } catch (err) {
-                    console.warn(`[Timetable] init page failed: ${JSON.stringify(err)}`);
-                  }
-                }, 0);
-              })
-              // 用户滑动开始即更新顶部周次（标题响应快）；但不改 Swiper 页码，避免动画中重设导致闪动
-              .onAnimationStart((index: number, targetIndex: number) => {
-                if (targetIndex === index || targetIndex + 1 === this.store.tmpWeekIndex) {
-                  return;
-                }
-                this.userSwiping = true;
-                this.changeWeek(targetIndex + 1);
-                this.refreshCurrentWeekData();
-              })
-              .onChange((index: number) => {
-                this.currentIndex = index;
-                this.userSwiping = false;
-                const target: number = index + 1;
-                if (target !== this.store.tmpWeekIndex) {
-                  this.changeWeek(target);
-                  this.refreshCurrentWeekData();
-                }
-              })
           Row()
             .width('100%')
             .height(this.gridBottomSpace())
