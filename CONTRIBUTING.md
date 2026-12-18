@@ -19,8 +19,8 @@
 git clone https://github.com/WheretoSleepinNJU/njuschedule-hmos.git
 cd njuschedule-hmos
 
-# 构建（未签名 HAP）
-devecocli build
+# 构建（未签名 HAP）；日常开发用 dev product，包名独立，可与正式版共存
+devecocli build --product dev
 
 # 静态检查
 devecocli check arkts $(find entry/src/main/ets -name '*.ets' | tr '\n' ' ')
@@ -29,9 +29,14 @@ devecocli check lint
 # 真机签名（本机配置，不要提交）
 cp external-signing-config.example.json external-signing-config.json
 # 按示例填写证书 / Profile / keystore 与口令后：
-devecocli build
-# 产物：entry/build/default/outputs/default/entry-default-signed.hap
+devecocli build --product dev
+# 产物：entry/build/dev/outputs/dev/entry-dev-signed.hap
 ```
+
+> 注意：签名的 Profile 与 `bundleName` 绑定。要给 `dev` product 签名，需要在 AGC 为
+> `com.njuschedulenext.jesse.dev` 单独申请调试 Profile，并在
+> `external-signing-config.json` 的 `productSigningConfigs` 中把 `dev` 指向该签名配置；
+> 不要把正式包的 Profile 复用到 `dev`。
 
 更详细的命令与目录说明见 [docs/README.md](docs/README.md)，仓库级开发约定见 [AGENTS.md](AGENTS.md)。
 
@@ -40,7 +45,7 @@ devecocli build
 您的更改应该通过构建与静态检查：
 
 ```bash
-devecocli build
+devecocli build --product dev
 devecocli check arkts $(find entry/src/main/ets -name '*.ets' | tr '\n' ' ')
 devecocli check lint
 ```
@@ -80,12 +85,56 @@ docs: 更新开发速查手册
 
 **不建议使用模糊不清的 commits**。准确的提交信息能说明您做出的工作，为审查提供便利。
 
+## 分支模型
+
+本仓库采用「`main` 只发版、`develop` 集成」的双分支模型：
+
+| 分支 | 职责 | 说明 |
+| --- | --- | --- |
+| `develop` | 集成分支 | **所有 Pull Request 的合并目标** |
+| `main` | 发布基线 | 只包含已完成并验证的发布提交，由维护者在发版时合并 |
+
+```text
+main        ──●────────────●──────────●──→  仅发版（v* tag）
+               ╲          ╱          ╱
+develop     ────●──●──●──●──●──●──●─┘      日常集成
+                 ╲    ╱
+feature/*    ─────●──●                     功能开发
+```
+
+### 工作流程
+
+```bash
+# 1. 从 develop 拉出功能分支（不要从 main 拉）
+git switch develop
+git pull --ff-only
+git switch -c feature/your-topic
+
+# 2. 开发并提交（遵循 Conventional Commits）
+git commit -m "feat(timetable): 支持课表背景图"
+
+# 3. 推送功能分支
+git push -u origin feature/your-topic
+
+# 4. 在 GitHub 上向 develop 发起 Pull Request
+```
+
+**请注意：**
+
+- 提交 PR 时**请把 base 分支选为 `develop`**，而不是默认的 `main`；
+- 本仓库的默认分支目前是 `main`，新建 PR 时请手动切换 base 到 `develop`；
+- 不要直接向 `main` 或 `develop` 推送提交，二者均通过 PR 合入；
+- 维护者在发版时会把 `develop` 整体合并到 `main` 并打 `v*` tag，触发 Release 工作流。
+
+详见 [docs/branch-and-build-strategy.md](docs/branch-and-build-strategy.md)。
+
 ## 推送与 Pull Requests
 
 ### 限制
 
 您的 PR 至少应该符合以下基本要求：
 
+- **目标分支为 `develop`**。本仓库的默认分支是 `main`，新建 PR 时请手动把 base 切换到 `develop`。
 - **一个 PR 只解决一件事情**。比起把多个功能、调整和修复堆在一个 PR 中，把它们拆开分别提交是更好的选择。
 - **一个 PR 更改的代码量不应过多**。上千行的改动建议拆分，利于审查和修改。
 - **提交 PR 时的描述部分必须由您亲自填写**。您可以利用 AI 润色措辞，但不得让 AI 直接生成整个描述，也不得完全依赖 AI 撰写。

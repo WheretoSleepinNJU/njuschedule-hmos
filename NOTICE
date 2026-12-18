@@ -9,7 +9,7 @@ Copyright 2026 JesseLee
 - HarmonyOS / ArkTS 重写开发者：JesseLee
 
 沿用的非 UI 部分：数据模型与 SQLite schema、周次/偏好逻辑、教务导入配置
-（schoolList.json）与页面解析脚本（api/tools/*.js）、分享码编码格式、讲座数据接口。
+（schoolList.json）与页面解析脚本（api/tools/*.js）、分享码编码格式、ICS 日历导出规则、讲座数据接口。
 UI 使用 ArkTS / ArkUI 原生重写。
 
 本仓库按 Apache License 2.0 发布，详见 LICENSE。

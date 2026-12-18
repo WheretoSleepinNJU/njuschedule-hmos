@@ -57,8 +57,6 @@ export class Colors {
   static readonly Background: Resource = $r('app.color.app_bg');
   static readonly AppBar: Resource = $r('app.color.app_appbar');
   static readonly Surface: Resource = $r('app.color.app_surface');
-  /** 浮动按钮底板（跟随系统深浅色）。 */
-  static readonly Floating: Resource = $r('app.color.app_floating');
   static readonly SurfaceHigh: Resource = $r('app.color.app_surface_high');
   static readonly SurfacePressed: Resource = $r('app.color.app_surface_pressed');
   /** 半透明表面（用于浮在内容上的条/卡片，配合背景模糊）。 */
@@ -92,13 +90,31 @@ export class Colors {
 
 /** 课表网格的几何常量（旧版 `classHeight` 默认 50，可在设置里调整）。 */
 export class TimetableMetrics {
+  static readonly FloatingSize: number = 56;
+  static readonly FloatingBadge: number = 18;
   static readonly HeaderHeight: number = 56;
   static readonly TimeColumnWidth: number = 40;
+  static readonly GridLineWidth: number = 1;
   static readonly DefaultClassHeight: number = 50;
   static readonly MinClassHeight: number = 36;
   static readonly MaxClassHeight: number = 80;
   static readonly CourseBlockGap: number = 2;
-  static readonly CourseBlockRadius: number = 6;
+}
+
+/** 课程文字字号和行高以 fp 计，内边距和间距以 vp 计。 */
+export class CourseTextMetrics {
+  static readonly WideTitle: number = 16;
+  static readonly WideTeacher: number = 12;
+  static readonly DetailLine: number = 16;
+  static readonly TitleLine: number = 16;
+  static readonly WideTitleLine: number = 20;
+  static readonly CompactDetailLine: number = 14;
+  static readonly Gap: number = 2;
+  static readonly Left: number = 6;
+  static readonly Right: number = 4;
+  static readonly Top: number = 5;
+  static readonly Bottom: number = 2;
+  static readonly BadgeSize: number = 14;
 }
 
 /** 标题栏吸附胶囊的通用尺寸。 */
@@ -112,9 +128,7 @@ export class CapsuleMetrics {
  * 因此块内文字必须用固定的深色，不能用 Colors.TextPrimary。
  */
 export class CourseBlockColors {
-  static readonly Text: string = '#1F1F1F';
   static readonly TextSecondary: string = '#4A4A4A';
   /** 深色模式：课程块底叠了深色表面，地点/教师等次要文字必须改用浅色。 */
   static readonly TextSecondaryDark: string = '#E0E0E0';
-  static readonly Border: string = '#33000000';
 }

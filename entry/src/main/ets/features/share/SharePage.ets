@@ -1,5 +1,5 @@
 /**
- * 分享课表：把当前课表编码成旧版分享码（`ncs://qr/v2/...`）并生成二维码。
+ * 分享课表：生成分享码（`ncs://qr/v2/...`）和二维码，或导出 ICS 日历文件。
  *
  * 编解码格式见 `data/ShareCodec.ets`，与旧 Flutter 项目
  * `lib/Pages/Share/qr_payload_codec.dart` 完全一致，保证跨端可扫。
@@ -13,19 +13,36 @@ import {
 import { common } from '@kit.AbilityKit';
 import { generateBarcode, scanBarcode, scanCore } from '@kit.ScanKit';
 import { image } from '@kit.ImageKit';
-import { pasteboard } from '@kit.BasicServicesKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { Colors, FontSize, HdsMetrics, Radius, Spacing } from '../../common/design/Tokens';
+import { SettingsItemGroup } from '../../common/ui/SettingsListItems';
 import { Feedback } from '../../common/ui/Feedback';
 import { REGULAR_MATERIAL } from '../../common/ui/SystemMaterial';
 import { AppStore } from '../../app/AppStore';
 import { AppState } from '../../app/AppState';
 import { hdsSubPageBackPressed, hdsSubPageTitleBar } from '../../common/ui/HdsSubPage';
 import { DecodedSharePayload, ShareCodeError, ShareCodec, ShareCodeStats, ShareFrame } from '../../data/ShareCodec';
+import { encodeIcs } from '../../data/IcsExporter';
+import { shareCalendar, SHARE_MENU_ANCHOR } from './ShareCalendar';
+import { WeekUtil } from '../../data/WeekUtil';
 import { CourseRepository } from '../../data/CourseRepository';
 import { CourseTableRepository } from '../../data/CourseTableRepository';
 import { ImportCourseCodec } from '../import/ImportPayloadCodec';
 import { CourseTable, Course } from '../../data/models/Models';
+
+// ArkUI「基于 colorFilter 实现图片滤镜效果」：Scan Kit 输出不透明黑白图，
+// 令 Alpha = A - R，白底透明，黑色码点按主题显示为黑色或白色。
+function qrFilter(ink: number): ColorFilter {
+  return new ColorFilter([
+    0, 0, 0, ink, 0,
+    0, 0, 0, ink, 0,
+    0, 0, 0, ink, 0,
+    -1, 0, 0, 1, 0
+  ]);
+}
+
+const BLACK_QR = qrFilter(0);
+const WHITE_QR = qrFilter(1);
 
 @ComponentV2
 export struct SharePage {
@@ -34,21 +51,17 @@ export struct SharePage {
   /** 滚动控制器（与 HdsNavDestination 绑定，获得标题栏动态模糊）。 */
   private subScroller: Scroller = new Scroller();
 
-
-  @Local tableName: string = '';
-  @Local courseCount: number = 0;
-  @Local code: string = '';
+  @Local table: CourseTable = new CourseTable();
+  @Local courses: Course[] = [];
   @Local stats: ShareCodeStats = new ShareCodeStats();
   @Local pixelMap: image.PixelMap | undefined = undefined;
   /** 二维码帧（Scan Kit 单张上限 512 字符，超长分享码需多张）。 */
   @Local qrFrames: string[] = [];
   @Local qrIndex: number = 0;
-  @Local busy: boolean = true;
+  @Local loading: boolean = true;
   /** 正在生成下一张二维码，避免快速切换导致旧结果覆盖新帧。 */
   @Local rendering: boolean = false;
-  /** 已有二维码时原地重新生成，不隐藏旧图。
-   */
-  @Local regenerating: boolean = false;
+  @Local exportingIcs: boolean = false;
   /** 标题栏四点菜单是否展开。 */
   @Local actionsMenuOpen: boolean = false;
   @Local errorText: string = '';
@@ -62,10 +75,7 @@ export struct SharePage {
   }
 
   private async load(): Promise<void> {
-    // 重新生成时保留现有二维码，仅在新图生成成功后替换，避免整页闪屏。
-    const hasExistingQr: boolean = this.pixelMap !== undefined;
-    this.busy = !hasExistingQr;
-    this.regenerating = hasExistingQr;
+    this.loading = true;
     this.errorText = '';
     try {
       const table: CourseTable | null = await CourseTableRepository.getById(this.store.tableId);
@@ -73,21 +83,20 @@ export struct SharePage {
         this.errorText = '当前课表不存在';
         return;
       }
-      this.tableName = table.name;
-      const courses: Course[] = await CourseRepository.getAll(this.store.tableId);
-      this.courseCount = courses.length;
-      const stats: ShareCodeStats = await ShareCodec.encode(table.name, table.data, courses);
+      this.courses = await CourseRepository.getAll(table.id);
+      this.table = table;
+      const stats: ShareCodeStats = await ShareCodec.encode(table.name, table.data, this.courses);
+      const frames = ShareCodec.splitQrFrames(stats.code);
+      // 生成期间保留旧图，新帧组和首张码图同时切换。
+      this.pixelMap = await this.createQr(frames[0]);
       this.stats = stats;
-      this.code = stats.code;
-      this.qrFrames = ShareCodec.splitQrFrames(stats.code);
+      this.qrFrames = frames;
       this.qrIndex = 0;
-      await this.renderQr(this.qrFrames.length > 0 ? this.qrFrames[0] : stats.code);
     } catch (err) {
       const message: string = err instanceof Error ? err.message : '未知错误';
       this.errorText = `生成分享码失败：${message}`;
     } finally {
-      this.busy = false;
-      this.regenerating = false;
+      this.loading = false;
     }
   }
 
@@ -107,38 +116,25 @@ export struct SharePage {
     }
   }
 
-  private async renderQr(content: string): Promise<void> {
-    const pixelMap: image.PixelMap | undefined = await this.createQr(content);
-    if (pixelMap !== undefined) {
-      this.pixelMap = pixelMap;
-    }
-  }
-
   /** 切换二维码帧（多帧分享码）；保留旧码图直到新码图生成完成，避免闪烁。 */
   private async gotoFrame(next: boolean): Promise<void> {
-    const total: number = this.qrFrames.length;
-    if (total <= 1 || this.rendering) {
+    const frames = this.qrFrames;
+    if (frames.length <= 1 || this.loading || this.rendering) {
       return;
     }
-    const index: number = (this.qrIndex + (next ? 1 : total - 1)) % total;
-    this.qrIndex = index;
+    const index = (this.qrIndex + (next ? 1 : -1) + frames.length) % frames.length;
     this.rendering = true;
-    try {
-      const pixelMap: image.PixelMap | undefined = await this.createQr(this.qrFrames[index]);
-      if (pixelMap !== undefined && this.qrIndex === index) {
-        this.pixelMap = pixelMap;
-      }
-    } finally {
-      this.rendering = false;
+    const pixelMap = await this.createQr(frames[index]);
+    this.rendering = false;
+    if (pixelMap !== undefined && frames === this.qrFrames) {
+      this.pixelMap = pixelMap;
+      this.qrIndex = index;
     }
   }
 
   private async copyCode(): Promise<void> {
-    if (this.code === '') {
-      return;
-    }
     try {
-      const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.code);
+      const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.stats.code);
       await pasteboard.getSystemPasteboard().setData(data);
       Feedback.toast(this.getUIContext(), '分享码已复制到剪贴板');
     } catch (err) {
@@ -247,6 +243,28 @@ export struct SharePage {
     return hdsSubPageTitleBar('分享课表', '二维码 / 分享码与南哪课表互通', menu);
   }
 
+  private async exportIcs(): Promise<void> {
+    this.exportingIcs = true;
+    try {
+      const table = this.table;
+      const courses = this.courses;
+      const week = await WeekUtil.peekWeekForTable(table.id);
+      const periods = CourseTableRepository.parseClassTimeList(table.data);
+      const content = encodeIcs(table.name, courses, periods, week.week);
+      if (!content) {
+        Feedback.toast(this.getUIContext(), '当前课表没有已安排上课时间的课程');
+        return;
+      }
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await shareCalendar(context, table.name, content);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '请稍后重试';
+      Feedback.toast(this.getUIContext(), `ICS 文件导出失败：${message}`);
+    } finally {
+      this.exportingIcs = false;
+    }
+  }
+
   private actionMenuItems(): MenuElement[] {
     return [
       {
@@ -260,16 +278,25 @@ export struct SharePage {
       {
         value: '复制分享码',
         icon: $r('sys.symbol.text_clipboard'),
-        enabled: !this.busy && !this.regenerating && this.code !== '',
+        enabled: !this.loading && this.stats.code !== '',
         action: () => {
           this.actionsMenuOpen = false;
           this.copyCode();
         }
       },
       {
+        value: '导出为 ICS 文件',
+        icon: $r('sys.symbol.calendar'),
+        enabled: !this.loading && this.table.id > 0 && !this.exportingIcs,
+        action: () => {
+          this.actionsMenuOpen = false;
+          this.exportIcs();
+        }
+      },
+      {
         value: '重新生成',
         icon: $r('sys.symbol.arrow_clockwise'),
-        enabled: !this.busy && !this.regenerating,
+        enabled: !this.loading,
         action: () => {
           this.actionsMenuOpen = false;
           this.load();
@@ -278,24 +305,37 @@ export struct SharePage {
     ];
   }
 
+  // ArkUI Button：NORMAL 使用系统普通按钮底色，Capsule 随控件高度调整圆角。
   @Builder
-  private qrCard() {
+  private frameButton(next: boolean) {
+    Button(next ? '下一张' : '上一张', { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL })
+      .controlSize(ControlSize.SMALL)
+      .fontColor(this.store.accentDisplay)
+      .enabled(!this.loading && !this.rendering)
+      .onClick(() => {
+        this.gotoFrame(next);
+      })
+  }
+
+  @Builder
+  private qrCardContent() {
     Column({ space: Spacing.Md }) {
       // 固定二维码占位，加载/失败/成功都保持同一尺寸，避免切换帧时布局跳动。
       Stack() {
-        if (this.busy) {
-          LoadingProgress()
-            .width(36)
-            .height(36)
-            .color(this.store.accentDisplay)
-        } else if (this.pixelMap !== undefined) {
+        if (this.pixelMap !== undefined) {
           Image(this.pixelMap)
             .width('100%')
             .height('100%')
             .objectFit(ImageFit.Contain)
+            .colorFilter(this.store.isDark ? WHITE_QR : BLACK_QR)
             .onClick(() => {
               this.gotoFrame(true);
             })
+        } else if (this.loading) {
+          LoadingProgress()
+            .width(36)
+            .height(36)
+            .color(this.store.accentDisplay)
         } else {
           Column({ space: Spacing.Sm }) {
             SymbolGlyph($r('sys.symbol.qrcode'))
@@ -312,7 +352,7 @@ export struct SharePage {
           .padding(Spacing.Md)
           .justifyContent(FlexAlign.Center)
         }
-        if (this.regenerating) {
+        if (this.loading && this.pixelMap !== undefined) {
           Row({ space: Spacing.Sm }) {
             LoadingProgress()
               .width(18)
@@ -329,46 +369,26 @@ export struct SharePage {
       }
       .width(260)
       .height(260)
-      .backgroundColor('#FFFFFF')
-      .borderRadius(Radius.Md)
-      .clip(true)
 
       if (this.pixelMap !== undefined && this.qrFrames.length > 1) {
-          Row({ space: Spacing.Md }) {
-            Button('上一张')
-              .height(32)
-              .fontSize(FontSize.Caption)
-              .backgroundColor(Colors.SurfaceHigh)
-              .fontColor(Colors.TextPrimary)
-              .enabled(!this.rendering)
-              .onClick(() => {
-                this.gotoFrame(false);
-              })
-            Text(`第 ${this.qrIndex + 1} / ${this.qrFrames.length} 张 · 点击二维码可切换`)
-              .fontSize(FontSize.Caption)
-              .fontColor(Colors.TextSecondary)
-            Button('下一张')
-              .height(32)
-              .fontSize(FontSize.Caption)
-              .backgroundColor(Colors.SurfaceHigh)
-              .fontColor(Colors.TextPrimary)
-              .enabled(!this.rendering)
-              .onClick(() => {
-                this.gotoFrame(true);
-              })
-          }
-          Text('分享码较长，已拆成多张二维码：请用对方「扫码导入」依次扫描全部二维码，收齐后会自动导入。')
-            .fontSize(FontSize.Caption)
-            .fontColor(Colors.TextTertiary)
-            .textAlign(TextAlign.Center)
-            .lineHeight(18)
+        Row({ space: Spacing.Md }) {
+          this.frameButton(false)
+          Text(`第 ${this.qrIndex + 1} / ${this.qrFrames.length} 张`)
+            .fontSize(FontSize.BodySm)
+            .fontColor(Colors.TextSecondary)
+          this.frameButton(true)
+        }
+        Text('点击二维码也可切换。请在另一台设备上依次扫描全部二维码，收齐后会自动导入。')
+          .fontSize(FontSize.Caption)
+          .fontColor(Colors.TextTertiary)
+          .textAlign(TextAlign.Center)
       }
 
-      Text(this.tableName)
+      Text(this.table.name)
         .fontSize(FontSize.Title)
         .fontWeight(FontWeight.Medium)
         .fontColor(Colors.TextPrimary)
-      Text(`${this.courseCount} 门课程 · 分享码 ${this.stats.base64Chars} 字符`)
+      Text(`${this.courses.length} 门课程 · 分享码 ${this.stats.base64Chars} 字符`)
         .fontSize(FontSize.BodySm)
         .fontColor(Colors.TextTertiary)
 
@@ -380,10 +400,7 @@ export struct SharePage {
       }
     }
     .width('100%')
-    .padding(Spacing.Xl)
-    .backgroundColor(Colors.Surface)
-    .borderRadius(Radius.Lg)
-    .border({ width: 1, color: Colors.OutlineLight })
+    .padding(Spacing.Md)
     .alignItems(HorizontalAlign.Center)
   }
 
@@ -391,13 +408,15 @@ export struct SharePage {
     HdsNavDestination() {
       Stack() {
         Scroll(this.subScroller) {
-          Column({ space: Spacing.Lg }) {
-            this.qrCard()
+          Column() {
+            SettingsItemGroup() {
+              this.qrCardContent()
+            }
           }
           .width('100%')
           .padding({
-            left: Spacing.Lg,
-            right: Spacing.Lg,
+            left: Spacing.Md,
+            right: Spacing.Md,
             top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md,
             bottom: Spacing.Xxl + HdsMetrics.FloatingTabBarClearance
           })
@@ -418,6 +437,7 @@ export struct SharePage {
           x: Math.max(0, this.getUIContext().px2vp(this.store.windowWidth) - 32),
           y: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
         })
+        .id(SHARE_MENU_ANCHOR)
         .bindMenu(this.actionsMenuOpen, this.actionMenuItems(), {
           placement: Placement.BottomRight,
           systemMaterial: REGULAR_MATERIAL,

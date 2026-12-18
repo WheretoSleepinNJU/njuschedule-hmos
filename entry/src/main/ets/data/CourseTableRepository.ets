@@ -148,23 +148,20 @@ export class CourseTableRepository {
   /** 作息列表：data.class_time_list 缺失或非法时回落默认作息。 */
   static async getClassTimeList(tableId: number): Promise<ClassPeriod[]> {
     const table: CourseTable | null = await CourseTableRepository.getById(tableId);
-    if (table === null || table.data === '') {
+    return CourseTableRepository.parseClassTimeList(table?.data ?? '');
+  }
+
+  static parseClassTimeList(data: string): ClassPeriod[] {
+    if (data === '') {
       return LegacyConstant.CLASS_TIME_LIST;
     }
     try {
-      const parsed: CourseTableDataJson = JSON.parse(table.data) as CourseTableDataJson;
+      const parsed: CourseTableDataJson = JSON.parse(data) as CourseTableDataJson;
       const list: PeriodJson[] | undefined = parsed.class_time_list;
       if (list === undefined || list === null || list.length === 0) {
         return LegacyConstant.CLASS_TIME_LIST;
       }
-      const periods: ClassPeriod[] = [];
-      for (let i = 0; i < list.length; i++) {
-        const item: PeriodJson = list[i];
-        const start: string = item.start === undefined ? '' : item.start;
-        const end: string = item.end === undefined ? '' : item.end;
-        periods.push(new ClassPeriod(start, end));
-      }
-      return periods.length === 0 ? LegacyConstant.CLASS_TIME_LIST : periods;
+      return list.map((item: PeriodJson) => new ClassPeriod(item.start ?? '', item.end ?? ''));
     } catch (err) {
       return LegacyConstant.CLASS_TIME_LIST;
     }
