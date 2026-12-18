@@ -1,11 +1,10 @@
 /**
  * 课表分类与重叠合并：1:1 移植旧版 `lib/Models/ScheduleModel.dart`。
  *
- * 输出四类课程：
+ * 按周输出三类课程，自由时间课程不参与排课：
  * - `activeCourses`：当前周上课、且不与其他课程时间重叠的课
  * - `hideCourses`：当前周不上、但仍要在网格上淡显的课
  * - `multiCourses`：同一时段有冲突的课程组；`[0]` 是展示出来的那门
- * - `freeCourses`：`weekTime == 0` 的自由时间课程（不占节次）
  *
  * 旧版算法里的顺序依赖是刻意的（先 active 后 hide，保证冲突组首项尽量是本周课），
  * 移植时保持同样的遍历顺序，不做"优化"。
@@ -20,7 +19,6 @@ export class ScheduleModel {
   activeCourses: Course[] = [];
   hideCourses: Course[] = [];
   multiCourses: Course[][] = [];
-  freeCourses: Course[] = [];
 
   constructor(courses: Course[], nowWeek: number) {
     this.courses = courses;
@@ -37,8 +35,9 @@ export class ScheduleModel {
       const course: Course = this.courses[i];
       const weeks: number[] = course.weeks;
       if (course.weekTime === 0) {
-        this.freeCourses.push(course);
-      } else if (weeks.indexOf(this.nowWeek) >= 0) {
+        continue;
+      }
+      if (weeks.indexOf(this.nowWeek) >= 0) {
         this.activeCourses.push(course);
       } else if (course.importType === LegacyConstant.ADD_BY_LECTURE && weeks.length > 0 &&
         weeks[0] < this.nowWeek) {

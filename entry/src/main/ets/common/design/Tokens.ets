@@ -94,6 +94,7 @@ export class TimetableMetrics {
   static readonly FloatingBadge: number = 18;
   static readonly HeaderHeight: number = 56;
   static readonly TimeColumnWidth: number = 40;
+  static readonly GridLineWidth: number = 1;
   static readonly DefaultClassHeight: number = 50;
   static readonly MinClassHeight: number = 36;
   static readonly MaxClassHeight: number = 80;
