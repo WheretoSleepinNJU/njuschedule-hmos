@@ -8,8 +8,20 @@
  */
 import { AppStore } from '../../app/AppStore';
 import { Course } from '../../data/models/Models';
-import { CourseBlockColors, FontSize, Radius } from '../../common/design/Tokens';
+import { BreakpointName, isTabletBreakpoint } from '../../common/design/Breakpoints';
+import { CourseBlockColors, CourseTextMetrics, FontSize, Radius } from '../../common/design/Tokens';
 import { Haptics } from '../../common/ui/Haptics';
+import { courseTextHeights } from './CourseBlockText';
+
+// API 26 text.d.ts：align 控制段落位置，内容超高时 textContentAlign 默认居中。
+@Extend(Text)
+function courseTextStyle() {
+  .textAlign(TextAlign.Start)
+  .align(Alignment.TopStart)
+  .textContentAlign(TextContentAlign.TOP)
+  .textOverflow({ overflow: TextOverflow.Ellipsis })
+  .clip(true)
+}
 
 @ReusableV2
 @ComponentV2
@@ -18,12 +30,11 @@ export struct CourseBlock {
   @Local store: AppStore = AppStore.connect();
   @Param course: Course = new Course();
   @Param color: string = '#8AD297';
-  @Param heightPx: number = 0;
+  @Param blockHeight: number = 0;
   /** 本周不上、仅淡显的课程。 */
   @Param faded: boolean = false;
   /** 同一时段的课程数量（>1 时显示角标）。 */
   @Param conflictCount: number = 0;
-  @Param showPlace: boolean = true;
   @Param showTeacher: boolean = false;
   @Event onTap: () => void = () => {
   };
@@ -32,19 +43,6 @@ export struct CourseBlock {
 
   private blockColor(): string {
     return this.faded ? '#CCCCCC' : this.color;
-  }
-
-  /** 地点/教师等次要文字：浅色底用深灰，深色模式下课程块底变深，改用浅灰保证可读性。 */
-  private secondaryTextColor(): string {
-    return this.store.isDark ? CourseBlockColors.TextSecondaryDark : CourseBlockColors.TextSecondary;
-  }
-
-  private canShowPlace(): boolean {
-    return this.showPlace && this.heightPx >= 40 && this.course.classroom !== '';
-  }
-
-  private canShowTeacher(): boolean {
-    return this.showTeacher && this.heightPx >= 56 && this.course.teacher !== '';
   }
 
   /**
@@ -101,39 +99,16 @@ export struct CourseBlock {
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      // 课程色 + 主题 surface 预先混合为单层背景，避免每块两层全尺寸混合
-      Row()
-        .width('100%')
-        .height('100%')
-        .backgroundColor(this.blendedBackground())
-
-      Column({ space: 2 }) {
-        Text(this.course.name)
-          .fontSize(this.heightPx >= 56 ? FontSize.BodySm : FontSize.Caption)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.titleColor())
-          .maxLines(this.heightPx >= 72 ? 3 : (this.heightPx >= 56 ? 2 : 1))
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-        if (this.canShowPlace()) {
-          Text(this.course.classroom)
-            .fontSize(FontSize.Caption)
-            .fontColor(this.secondaryTextColor())
-            .maxLines(3)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .width('100%')
-        }
-        if (this.canShowTeacher()) {
-          Text(this.course.teacher)
-            .fontSize(FontSize.Caption)
-            .fontColor(this.secondaryTextColor())
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .width('100%')
-        }
-      }
-      .alignItems(HorizontalAlign.Start)
-      .padding({ left: 6, right: 4, top: 5, bottom: 2 })
+      CourseTextColumn({
+        wide: isTabletBreakpoint(this.store.breakpoint as BreakpointName),
+        blockHeight: this.blockHeight,
+        title: this.course.name,
+        place: this.course.classroom,
+        teacher: this.showTeacher ? this.course.teacher : '',
+        titleColor: this.titleColor(),
+        detailColor: this.store.isDark ? CourseBlockColors.TextSecondaryDark : CourseBlockColors.TextSecondary,
+        hasBadge: this.conflictCount > 1
+      })
 
       if (this.conflictCount > 1) {
         Row() {
@@ -143,8 +118,8 @@ export struct CourseBlock {
             .fontColor('#FFFFFF')
             .backgroundColor('#99000000')
             .borderRadius(Radius.Round)
-            .width(14)
-            .height(14)
+            .width(CourseTextMetrics.BadgeSize)
+            .height(CourseTextMetrics.BadgeSize)
             .textAlign(TextAlign.Center)
             .margin({ top: 2, right: 2 })
         }
@@ -156,7 +131,8 @@ export struct CourseBlock {
       }
     }
     .width('100%')
-    .height(this.heightPx)
+    .height(this.blockHeight)
+    .backgroundColor(this.blendedBackground())
     .borderRadius(Radius.Sm)
     .clip(true)
     .clickEffect({ level: ClickEffectLevel.LIGHT })
@@ -167,5 +143,93 @@ export struct CourseBlock {
       Haptics.longPress();
       this.onLongPress();
     }))
+  }
+}
+
+// ArkUI 自定义布局（API 26 common.d.ts）：测量顺序和显示顺序分离，不在布局回调写状态。
+@ComponentV2
+struct CourseTextColumn {
+  @Require @Param wide: boolean;
+  @Require @Param blockHeight: number;
+  @Require @Param title: string;
+  @Require @Param place: string;
+  @Require @Param teacher: string;
+  @Require @Param titleColor: string;
+  @Require @Param detailColor: string;
+  @Require @Param hasBadge: boolean;
+
+  private titleLine(): number {
+    return this.wide ? CourseTextMetrics.WideTitleLine : CourseTextMetrics.TitleLine;
+  }
+
+  private detailLine(): number {
+    return this.wide ? CourseTextMetrics.DetailLine : CourseTextMetrics.CompactDetailLine;
+  }
+
+  onMeasureSize(self: GeometryInfo, children: Measurable[], constraint: ConstraintSizeOptions): SizeResult {
+    const width: number = constraint.maxWidth as number;
+    const height: number = this.blockHeight;
+    const inner: number = Math.max(0, width - CourseTextMetrics.Left - CourseTextMetrics.Right);
+    // Text.lineHeight 数值单位为 fp，自定义布局的测量结果为 vp。
+    const ui = this.getUIContext();
+    const title: number = ui.px2vp(ui.fp2px(this.titleLine()));
+    const detail: number = ui.px2vp(ui.fp2px(this.detailLine()));
+    // 三个 Text 的顺序固定。缺失的字段直接分配零高度，不测量空字符串。
+    const natural: ConstraintSizeOptions = { minWidth: inner, maxWidth: inner, minHeight: 0, maxHeight: height };
+    const needs: number[] = [
+      children[0].measure(natural).height,
+      this.place ? children[1].measure(natural).height : 0,
+      this.teacher ? children[2].measure(natural).height : 0
+    ];
+    const sizes: number[] = courseTextHeights(height, needs, [title, detail, detail],
+      CourseTextMetrics.Gap, CourseTextMetrics.Top + CourseTextMetrics.Bottom);
+    children.forEach((child: Measurable, i: number) => {
+      if (sizes[i] !== needs[i] || sizes[i] === 0) {
+        child.measure({ minWidth: inner, maxWidth: inner, minHeight: sizes[i], maxHeight: sizes[i] });
+      }
+    });
+    return { width, height };
+  }
+
+  onPlaceChildren(self: GeometryInfo, children: Layoutable[], constraint: ConstraintSizeOptions): void {
+    // 只有相邻的可见文字之间需要间距。
+    let used: number = -CourseTextMetrics.Gap;
+    children.forEach((child: Layoutable) => {
+      if (child.measureResult.height > 0) {
+        used += child.measureResult.height + CourseTextMetrics.Gap;
+      }
+    });
+    let y: number = Math.max(0, Math.min(CourseTextMetrics.Top, this.blockHeight - used));
+    children.forEach((child: Layoutable) => {
+      child.layout({ x: CourseTextMetrics.Left, y });
+      if (child.measureResult.height > 0) {
+        y += child.measureResult.height + CourseTextMetrics.Gap;
+      }
+    });
+  }
+
+  build() {
+    this.texts()
+  }
+
+  @Builder
+  private texts() {
+    Text(this.title)
+      .courseTextStyle()
+      .fontSize(this.wide ? CourseTextMetrics.WideTitle : FontSize.BodySm)
+      .lineHeight(this.titleLine())
+      .fontWeight(FontWeight.Medium)
+      .fontColor(this.titleColor)
+      .padding({ right: this.hasBadge ? CourseTextMetrics.BadgeSize : 0 })
+    Text(this.place)
+      .courseTextStyle()
+      .fontSize(this.wide ? FontSize.BodySm : FontSize.Caption)
+      .lineHeight(this.detailLine())
+      .fontColor(this.detailColor)
+    Text(this.teacher)
+      .courseTextStyle()
+      .fontSize(this.wide ? CourseTextMetrics.WideTeacher : FontSize.Caption)
+      .lineHeight(this.detailLine())
+      .fontColor(this.detailColor)
   }
 }
