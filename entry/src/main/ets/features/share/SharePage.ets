@@ -16,6 +16,7 @@ import { image } from '@kit.ImageKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Colors, FontSize, HdsMetrics, Radius, Spacing } from '../../common/design/Tokens';
+import { SettingsItemGroup } from '../../common/ui/SettingsListItems';
 import { Feedback } from '../../common/ui/Feedback';
 import { REGULAR_MATERIAL } from '../../common/ui/SystemMaterial';
 import { AppStore } from '../../app/AppStore';
@@ -29,6 +30,20 @@ import { CourseRepository } from '../../data/CourseRepository';
 import { CourseTableRepository } from '../../data/CourseTableRepository';
 import { ImportCourseCodec } from '../import/ImportPayloadCodec';
 import { CourseTable, Course } from '../../data/models/Models';
+
+// ArkUI「基于 colorFilter 实现图片滤镜效果」：Scan Kit 输出不透明黑白图，
+// 令 Alpha = A - R，白底透明，黑色码点按主题显示为黑色或白色。
+function qrFilter(ink: number): ColorFilter {
+  return new ColorFilter([
+    0, 0, 0, ink, 0,
+    0, 0, 0, ink, 0,
+    0, 0, 0, ink, 0,
+    -1, 0, 0, 1, 0
+  ]);
+}
+
+const BLACK_QR = qrFilter(0);
+const WHITE_QR = qrFilter(1);
 
 @ComponentV2
 export struct SharePage {
@@ -307,8 +322,20 @@ export struct SharePage {
     ];
   }
 
+  // ArkUI Button：NORMAL 使用系统普通按钮底色，Capsule 随控件高度调整圆角。
   @Builder
-  private qrCard() {
+  private frameButton(next: boolean) {
+    Button(next ? '下一张' : '上一张', { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL })
+      .controlSize(ControlSize.SMALL)
+      .fontColor(this.store.accentDisplay)
+      .enabled(!this.rendering)
+      .onClick(() => {
+        this.gotoFrame(next);
+      })
+  }
+
+  @Builder
+  private qrCardContent() {
     Column({ space: Spacing.Md }) {
       // 固定二维码占位，加载/失败/成功都保持同一尺寸，避免切换帧时布局跳动。
       Stack() {
@@ -322,6 +349,7 @@ export struct SharePage {
             .width('100%')
             .height('100%')
             .objectFit(ImageFit.Contain)
+            .colorFilter(this.store.isDark ? WHITE_QR : BLACK_QR)
             .onClick(() => {
               this.gotoFrame(true);
             })
@@ -358,39 +386,20 @@ export struct SharePage {
       }
       .width(260)
       .height(260)
-      .backgroundColor('#FFFFFF')
-      .borderRadius(Radius.Md)
-      .clip(true)
 
       if (this.pixelMap !== undefined && this.qrFrames.length > 1) {
-          Row({ space: Spacing.Md }) {
-            Button('上一张')
-              .height(32)
-              .fontSize(FontSize.Caption)
-              .backgroundColor(Colors.SurfaceHigh)
-              .fontColor(Colors.TextPrimary)
-              .enabled(!this.rendering)
-              .onClick(() => {
-                this.gotoFrame(false);
-              })
-            Text(`第 ${this.qrIndex + 1} / ${this.qrFrames.length} 张 · 点击二维码可切换`)
-              .fontSize(FontSize.Caption)
-              .fontColor(Colors.TextSecondary)
-            Button('下一张')
-              .height(32)
-              .fontSize(FontSize.Caption)
-              .backgroundColor(Colors.SurfaceHigh)
-              .fontColor(Colors.TextPrimary)
-              .enabled(!this.rendering)
-              .onClick(() => {
-                this.gotoFrame(true);
-              })
-          }
-          Text('分享码较长，已拆成多张二维码：请用对方「扫码导入」依次扫描全部二维码，收齐后会自动导入。')
-            .fontSize(FontSize.Caption)
-            .fontColor(Colors.TextTertiary)
+        Row({ space: Spacing.Md }) {
+          this.frameButton(false)
+          Text(`第 ${this.qrIndex + 1} / ${this.qrFrames.length} 张`)
+            .fontSize(FontSize.BodySm)
+            .fontColor(Colors.TextSecondary)
             .textAlign(TextAlign.Center)
-            .lineHeight(18)
+          this.frameButton(true)
+        }
+        Text('点击二维码也可切换。请在另一台设备上依次扫描全部二维码，收齐后会自动导入。')
+          .fontSize(FontSize.Caption)
+          .fontColor(Colors.TextTertiary)
+          .textAlign(TextAlign.Center)
       }
 
       Text(this.table.name)
@@ -409,10 +418,7 @@ export struct SharePage {
       }
     }
     .width('100%')
-    .padding(Spacing.Xl)
-    .backgroundColor(Colors.Surface)
-    .borderRadius(Radius.Lg)
-    .border({ width: 1, color: Colors.OutlineLight })
+    .padding(Spacing.Md)
     .alignItems(HorizontalAlign.Center)
   }
 
@@ -420,13 +426,15 @@ export struct SharePage {
     HdsNavDestination() {
       Stack() {
         Scroll(this.subScroller) {
-          Column({ space: Spacing.Lg }) {
-            this.qrCard()
+          Column() {
+            SettingsItemGroup() {
+              this.qrCardContent()
+            }
           }
           .width('100%')
           .padding({
-            left: Spacing.Lg,
-            right: Spacing.Lg,
+            left: Spacing.Md,
+            right: Spacing.Md,
             top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md,
             bottom: Spacing.Xxl + HdsMetrics.FloatingTabBarClearance
           })
