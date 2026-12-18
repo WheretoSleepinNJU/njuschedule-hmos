@@ -36,17 +36,13 @@ import { CourseDeleteFlow } from '../courses/CourseDeleteFlow';
 import { ShellRouter } from '../../common/ShellRouter';
 import { contentSheetOptions, SheetBackCoordinator } from '../../common/ui/SheetOptions';
 import {
-  BackToCurrentWeekButton,
-  FreeCourseEntryButton,
+  TimetableActionButton,
   WeekHeaderRow,
   WeekPageDataSource,
   makeWeekPageDataSource
 } from './TimetableViewParts';
 import { LayoutBlock, TimetableWeekPage } from './TimetableWeekPage';
 import { CourseListSheetContent, DetailSheetContent, WeekPickerSheetContent } from './TimetableSheets';
-
-/** 浮动操作组的固定宽度（自由时间按钮含外扩徽标）。 */
-const FLOATING_ACTIONS_WIDTH: number = 64;
 
 @ComponentV2
 export struct TimetableView {
@@ -579,18 +575,20 @@ export struct TimetableView {
 
   @Builder
   private floatingActions() {
-    // 自由时间按钮的徽标向外突出，外层容器比 Home 按钮宽 12vp；
-    // 统一右对齐后两个圆形按钮的中心线才会一致。
     Column({ space: Spacing.Md }) {
       if (this.store.tmpWeekIndex !== this.store.weekIndex) {
-        BackToCurrentWeekButton({
+        TimetableActionButton({
+          icon: $r('sys.symbol.house'),
+          label: '回到本周',
           onTap: (): void => {
             this.backToCurrentWeek();
           }
         })
       }
       if (this.store.showFreeClass && this.freeCourses.length > 0) {
-        FreeCourseEntryButton({
+        TimetableActionButton({
+          icon: $r('sys.symbol.clock'),
+          label: `自由时间课程，${this.freeCourses.length} 门`,
           count: this.freeCourses.length,
           onTap: (): void => {
             this.freeCourseSheetShown = true;
@@ -598,8 +596,6 @@ export struct TimetableView {
         })
       }
     }
-    .width(FLOATING_ACTIONS_WIDTH)
-    .alignItems(HorizontalAlign.End)
   }
 
   build() {

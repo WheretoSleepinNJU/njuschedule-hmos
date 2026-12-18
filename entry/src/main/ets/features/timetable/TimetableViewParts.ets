@@ -1,17 +1,18 @@
 /**
  * 课表周视图（features/timetable）拆出的展示零件与周页面数据源。
  *
- * 从 TimetableView.ets 拆分而来，只做搬家，行为/布局/样式/文案不变：
+ * 从 TimetableView.ets 拆分而来，包含以下组件：
  * - WeekHeaderRow：星期/日期行，独立 @ComponentV2，主题色（今天高亮）变化时只重绘这一行；
- * - FreeCourseEntryButton：右下角自由时间课程入口，主题色变化只重绘该按钮；
+ * - TimetableActionButton：课表悬浮操作，主题色变化只重绘该按钮；
  * - WeekPageDataSource + makeWeekPageDataSource：Swiper + LazyForEach 的 25 周页面数据源。
  *
  * 这些组件带课表周视图语义（星期行/自由时间入口/周页面数据源），只服务 features/timetable，
  * 因此不放进 common/ui（那是跨功能通用组件）。
  */
+import { FLOATING_ACTION_MATERIAL } from '../../common/ui/SystemMaterial';
 import { AppStore } from '../../app/AppStore';
 import { LegacyConfig } from '../../common/Constants';
-import { Colors, FontSize, Radius, TimetableMetrics } from '../../common/design/Tokens';
+import { Colors, FontSize, Radius, Spacing, TimetableMetrics } from '../../common/design/Tokens';
 
 /** 星期/日期行：单独成组件，主题色（今天高亮）变化时只重绘这一行，不重绘 25 页课表。 */
 @ComponentV2
@@ -54,65 +55,63 @@ export struct WeekHeaderRow {
   }
 }
 
-/** 右下角自由时间课程入口：主题色变化只重绘该按钮。 */
+/** 自由时间课程有数量角标，回到本周只显示图标。 */
 @ComponentV2
-export struct FreeCourseEntryButton {
+export struct TimetableActionButton {
   @Local store: AppStore = AppStore.connect();
+  @Local isOn: boolean = false;
+  @Require @Param icon: Resource;
+  @Require @Param label: string;
   @Param count: number = 0;
-  @Event onTap: () => void = () => {
-  };
+  @Event onTap: () => void = () => {};
 
   build() {
-    Stack({ alignContent: Alignment.TopEnd }) {
-      Button({ type: ButtonType.Circle }) {
-        SymbolGlyph($r('sys.symbol.clock'))
-          .fontSize(24)
-          .fontColor([this.store.accentOn])
+    Toggle({ type: ToggleType.Button, isOn: $$this.isOn }) {
+      if (this.count > 0) {
+        // ArkUI blendMode：仅在强调色层内用 DST_OUT 镂空，露出与回到本周相同的沉浸光感材质。
+        Stack() {
+          Row()
+            .width('100%')
+            .height('100%')
+            .borderRadius(Radius.Round)
+            .backgroundColor('#E6' + this.store.accentDisplay.substring(1))
+          SymbolGlyph(this.icon)
+            .fontSize($r('sys.float.Title_M'))
+            .fontColor([this.store.accentDisplay])
+            .blendMode(BlendMode.DST_OUT, BlendApplyType.OFFSCREEN)
+          // 先挖出角标圆底，再绘制数字，避免数字也被混合模式擦除。
+          Circle()
+            .width(TimetableMetrics.FloatingBadge)
+            .height(TimetableMetrics.FloatingBadge)
+            .offset({ x: Spacing.Md, y: -Spacing.Md })
+            .blendMode(BlendMode.DST_OUT, BlendApplyType.OFFSCREEN)
+          Text(`${this.count}`)
+            .fontSize(FontSize.Caption)
+            .fontColor(this.store.accentDisplay)
+            .offset({ x: Spacing.Md, y: -Spacing.Md })
+            .hitTestBehavior(HitTestMode.None)
+        }
+        .width('100%')
+        .height('100%')
+        .blendMode(BlendMode.SRC_OVER, BlendApplyType.OFFSCREEN)
+      } else {
+        SymbolGlyph(this.icon)
+          .fontSize($r('sys.float.Title_M'))
+          .fontColor([this.store.accentDisplay])
       }
-      .width(52)
-      .height(52)
-      .backgroundColor(this.store.accentDisplay)
-      .shadow({ radius: 8, color: '#33000000', offsetY: 2 })
-      .onClick(() => {
+    }
+    .width(TimetableMetrics.FloatingSize)
+    .height(TimetableMetrics.FloatingSize)
+    .padding(0)
+    .borderRadius(Radius.Round)
+    .systemMaterial(FLOATING_ACTION_MATERIAL)
+    .accessibilityText(this.label)
+    .onChange((isOn: boolean) => {
+      // 这里只触发一次操作，不保留选中态。
+      if (isOn) {
+        this.isOn = false;
         this.onTap();
-      })
-
-      Text(`${this.count}`)
-        .fontSize(FontSize.Caption)
-        .fontColor(Colors.TextPrimary)
-        .textAlign(TextAlign.Center)
-        .width(20)
-        .height(20)
-        .borderRadius(Radius.Round)
-        .backgroundColor(Colors.Surface)
-        .border({ width: 1, color: Colors.OutlineLight })
-        .position({ x: 44, y: 0 })
-    }
-    .width(64)
-    .height(64)
-  }
-}
-
-/** 划离本周时出现的「回到本周」按钮：浮动底板 + 强调色 Home 图标（深浅色自适应）。 */
-@ComponentV2
-export struct BackToCurrentWeekButton {
-  @Local store: AppStore = AppStore.connect();
-  @Event onTap: () => void = () => {
-  };
-
-  build() {
-    Button({ type: ButtonType.Circle }) {
-      SymbolGlyph($r('sys.symbol.house'))
-        .fontSize(24)
-        .fontColor([this.store.accentDisplay])
-    }
-    .width(52)
-    .height(52)
-    .backgroundColor(Colors.Floating)
-    .shadow({ radius: 8, color: '#33000000', offsetY: 2 })
-    .accessibilityText('回到本周')
-    .onClick(() => {
-      this.onTap();
+      }
     })
   }
 }
