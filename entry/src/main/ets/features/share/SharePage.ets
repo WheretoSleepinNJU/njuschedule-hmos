@@ -1,5 +1,5 @@
 /**
- * 分享课表：把当前课表编码成旧版分享码（`ncs://qr/v2/...`）并生成二维码。
+ * 分享课表：生成分享码（`ncs://qr/v2/...`）和二维码，或导出 ICS 日历文件。
  *
  * 编解码格式见 `data/ShareCodec.ets`，与旧 Flutter 项目
  * `lib/Pages/Share/qr_payload_codec.dart` 完全一致，保证跨端可扫。
@@ -22,6 +22,9 @@ import { AppStore } from '../../app/AppStore';
 import { AppState } from '../../app/AppState';
 import { hdsSubPageBackPressed, hdsSubPageTitleBar } from '../../common/ui/HdsSubPage';
 import { DecodedSharePayload, ShareCodeError, ShareCodec, ShareCodeStats, ShareFrame } from '../../data/ShareCodec';
+import { encodeIcs } from '../../data/IcsExporter';
+import { shareCalendar, SHARE_MENU_ANCHOR } from './ShareCalendar';
+import { WeekUtil } from '../../data/WeekUtil';
 import { CourseRepository } from '../../data/CourseRepository';
 import { CourseTableRepository } from '../../data/CourseTableRepository';
 import { ImportCourseCodec } from '../import/ImportPayloadCodec';
@@ -49,6 +52,7 @@ export struct SharePage {
   /** 已有二维码时原地重新生成，不隐藏旧图。
    */
   @Local regenerating: boolean = false;
+  @Local exportingIcs: boolean = false;
   /** 标题栏四点菜单是否展开。 */
   @Local actionsMenuOpen: boolean = false;
   @Local errorText: string = '';
@@ -247,6 +251,28 @@ export struct SharePage {
     return hdsSubPageTitleBar('分享课表', '二维码 / 分享码与南哪课表互通', menu);
   }
 
+  private async exportIcs(): Promise<void> {
+    this.exportingIcs = true;
+    try {
+      const id: number = this.store.tableId;
+      const courses: Course[] = await CourseRepository.getAll(id);
+      const periods = await CourseTableRepository.getClassTimeList(id);
+      const week = await WeekUtil.peekWeekForTable(id);
+      const content: string = encodeIcs(this.tableName, courses, periods, week.week);
+      if (!content) {
+        Feedback.toast(this.getUIContext(), '当前课表没有已安排上课时间的课程');
+        return;
+      }
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await shareCalendar(context, this.tableName, content);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '请稍后重试';
+      Feedback.toast(this.getUIContext(), `ICS 文件导出失败：${message}`);
+    } finally {
+      this.exportingIcs = false;
+    }
+  }
+
   private actionMenuItems(): MenuElement[] {
     return [
       {
@@ -264,6 +290,15 @@ export struct SharePage {
         action: () => {
           this.actionsMenuOpen = false;
           this.copyCode();
+        }
+      },
+      {
+        value: '导出为 ICS 文件',
+        icon: $r('sys.symbol.calendar'),
+        enabled: !this.busy && !this.regenerating && !this.exportingIcs,
+        action: () => {
+          this.actionsMenuOpen = false;
+          this.exportIcs();
         }
       },
       {
@@ -418,6 +453,7 @@ export struct SharePage {
           x: Math.max(0, this.getUIContext().px2vp(this.store.windowWidth) - 32),
           y: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
         })
+        .id(SHARE_MENU_ANCHOR)
         .bindMenu(this.actionsMenuOpen, this.actionMenuItems(), {
           placement: Placement.BottomRight,
           systemMaterial: REGULAR_MATERIAL,

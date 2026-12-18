@@ -14,6 +14,7 @@ await build({
     'entry/src/main/ets/common/DateUtils.ets',
     'entry/src/main/ets/data/ColorAssignment.ets',
     'entry/src/main/ets/data/ShareCodec.ets',
+    'entry/src/main/ets/data/IcsExporter.ets',
     'entry/src/main/ets/features/import/SemesterStartResolver.ets',
     'entry/src/main/ets/features/timetable/CourseBlockText.ets'
   ].map((file) => path.join(root, file)),
