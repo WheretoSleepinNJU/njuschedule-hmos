@@ -1,5 +1,5 @@
 /**
- * 分享课表：把当前课表编码成旧版分享码（`ncs://qr/v2/...`）并生成二维码。
+ * 分享课表：生成分享码（`ncs://qr/v2/...`）和二维码，或导出 ICS 日历文件。
  *
  * 编解码格式见 `data/ShareCodec.ets`，与旧 Flutter 项目
  * `lib/Pages/Share/qr_payload_codec.dart` 完全一致，保证跨端可扫。
@@ -22,6 +22,9 @@ import { AppStore } from '../../app/AppStore';
 import { AppState } from '../../app/AppState';
 import { hdsSubPageBackPressed, hdsSubPageTitleBar } from '../../common/ui/HdsSubPage';
 import { DecodedSharePayload, ShareCodeError, ShareCodec, ShareCodeStats, ShareFrame } from '../../data/ShareCodec';
+import { encodeIcs } from '../../data/IcsExporter';
+import { shareCalendar, SHARE_MENU_ANCHOR } from './ShareCalendar';
+import { WeekUtil } from '../../data/WeekUtil';
 import { CourseRepository } from '../../data/CourseRepository';
 import { CourseTableRepository } from '../../data/CourseTableRepository';
 import { ImportCourseCodec } from '../import/ImportPayloadCodec';
@@ -34,10 +37,8 @@ export struct SharePage {
   /** 滚动控制器（与 HdsNavDestination 绑定，获得标题栏动态模糊）。 */
   private subScroller: Scroller = new Scroller();
 
-
-  @Local tableName: string = '';
-  @Local courseCount: number = 0;
-  @Local code: string = '';
+  @Local table: CourseTable = new CourseTable();
+  @Local courses: Course[] = [];
   @Local stats: ShareCodeStats = new ShareCodeStats();
   @Local pixelMap: image.PixelMap | undefined = undefined;
   /** 二维码帧（Scan Kit 单张上限 512 字符，超长分享码需多张）。 */
@@ -49,6 +50,7 @@ export struct SharePage {
   /** 已有二维码时原地重新生成，不隐藏旧图。
    */
   @Local regenerating: boolean = false;
+  @Local exportingIcs: boolean = false;
   /** 标题栏四点菜单是否展开。 */
   @Local actionsMenuOpen: boolean = false;
   @Local errorText: string = '';
@@ -73,12 +75,10 @@ export struct SharePage {
         this.errorText = '当前课表不存在';
         return;
       }
-      this.tableName = table.name;
-      const courses: Course[] = await CourseRepository.getAll(this.store.tableId);
-      this.courseCount = courses.length;
-      const stats: ShareCodeStats = await ShareCodec.encode(table.name, table.data, courses);
+      this.courses = await CourseRepository.getAll(table.id);
+      this.table = table;
+      const stats: ShareCodeStats = await ShareCodec.encode(table.name, table.data, this.courses);
       this.stats = stats;
-      this.code = stats.code;
       this.qrFrames = ShareCodec.splitQrFrames(stats.code);
       this.qrIndex = 0;
       await this.renderQr(this.qrFrames.length > 0 ? this.qrFrames[0] : stats.code);
@@ -134,11 +134,8 @@ export struct SharePage {
   }
 
   private async copyCode(): Promise<void> {
-    if (this.code === '') {
-      return;
-    }
     try {
-      const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.code);
+      const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.stats.code);
       await pasteboard.getSystemPasteboard().setData(data);
       Feedback.toast(this.getUIContext(), '分享码已复制到剪贴板');
     } catch (err) {
@@ -247,7 +244,30 @@ export struct SharePage {
     return hdsSubPageTitleBar('分享课表', '二维码 / 分享码与南哪课表互通', menu);
   }
 
+  private async exportIcs(): Promise<void> {
+    this.exportingIcs = true;
+    try {
+      const table = this.table;
+      const courses = this.courses;
+      const week = await WeekUtil.peekWeekForTable(table.id);
+      const periods = CourseTableRepository.parseClassTimeList(table.data);
+      const content = encodeIcs(table.name, courses, periods, week.week);
+      if (!content) {
+        Feedback.toast(this.getUIContext(), '当前课表没有已安排上课时间的课程');
+        return;
+      }
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      await shareCalendar(context, table.name, content);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '请稍后重试';
+      Feedback.toast(this.getUIContext(), `ICS 文件导出失败：${message}`);
+    } finally {
+      this.exportingIcs = false;
+    }
+  }
+
   private actionMenuItems(): MenuElement[] {
+    const ready = !this.busy && !this.regenerating;
     return [
       {
         value: '扫一扫',
@@ -260,16 +280,25 @@ export struct SharePage {
       {
         value: '复制分享码',
         icon: $r('sys.symbol.text_clipboard'),
-        enabled: !this.busy && !this.regenerating && this.code !== '',
+        enabled: ready && this.stats.code !== '',
         action: () => {
           this.actionsMenuOpen = false;
           this.copyCode();
         }
       },
       {
+        value: '导出为 ICS 文件',
+        icon: $r('sys.symbol.calendar'),
+        enabled: ready && this.table.id > 0 && !this.exportingIcs,
+        action: () => {
+          this.actionsMenuOpen = false;
+          this.exportIcs();
+        }
+      },
+      {
         value: '重新生成',
         icon: $r('sys.symbol.arrow_clockwise'),
-        enabled: !this.busy && !this.regenerating,
+        enabled: ready,
         action: () => {
           this.actionsMenuOpen = false;
           this.load();
@@ -364,11 +393,11 @@ export struct SharePage {
             .lineHeight(18)
       }
 
-      Text(this.tableName)
+      Text(this.table.name)
         .fontSize(FontSize.Title)
         .fontWeight(FontWeight.Medium)
         .fontColor(Colors.TextPrimary)
-      Text(`${this.courseCount} 门课程 · 分享码 ${this.stats.base64Chars} 字符`)
+      Text(`${this.courses.length} 门课程 · 分享码 ${this.stats.base64Chars} 字符`)
         .fontSize(FontSize.BodySm)
         .fontColor(Colors.TextTertiary)
 
@@ -418,6 +447,7 @@ export struct SharePage {
           x: Math.max(0, this.getUIContext().px2vp(this.store.windowWidth) - 32),
           y: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
         })
+        .id(SHARE_MENU_ANCHOR)
         .bindMenu(this.actionsMenuOpen, this.actionMenuItems(), {
           placement: Placement.BottomRight,
           systemMaterial: REGULAR_MATERIAL,
