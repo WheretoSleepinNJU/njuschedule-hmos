@@ -41,3 +41,11 @@ export function chipSelectedMaterial(materialColor: ResourceColor): uiMaterial.I
     applyShadow: false
   });
 }
+
+/** 华为《沉浸阅读》悬浮听书按钮示例，直接在 Toggle 上启用交互光效。 */
+export const FLOATING_ACTION_MATERIAL: uiMaterial.ImmersiveMaterial = new uiMaterial.ImmersiveMaterial({
+  style: uiMaterial.ImmersiveStyle.THIN,
+  interactive: true,
+  lightEffect: {},
+  applyShadow: true
+});

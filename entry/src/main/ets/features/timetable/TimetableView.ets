@@ -36,17 +36,13 @@ import { CourseDeleteFlow } from '../courses/CourseDeleteFlow';
 import { ShellRouter } from '../../common/ShellRouter';
 import { contentSheetOptions, SheetBackCoordinator } from '../../common/ui/SheetOptions';
 import {
-  BackToCurrentWeekButton,
-  FreeCourseEntryButton,
+  TimetableActionButton,
   WeekHeaderRow,
   WeekPageDataSource,
   makeWeekPageDataSource
 } from './TimetableViewParts';
 import { LayoutBlock, TimetableWeekPage } from './TimetableWeekPage';
 import { CourseListSheetContent, DetailSheetContent, WeekPickerSheetContent } from './TimetableSheets';
-
-/** 浮动操作组的固定宽度（自由时间按钮含外扩徽标）。 */
-const FLOATING_ACTIONS_WIDTH: number = 64;
 
 @ComponentV2
 export struct TimetableView {
@@ -257,10 +253,17 @@ export struct TimetableView {
     }
   }
 
-  /** 滚动内容底部留白：悬浮胶囊页签 + 手势条（有自由时间栏时再加一层）。 */
+  private showFreeCourseButton(): boolean {
+    return this.store.showFreeClass && this.freeCourses.length > 0;
+  }
+
+  private floatingBottomSpace(): number {
+    return px2vp(this.store.windowBottomInset) + HdsMetrics.FloatingTabBarClearance + Spacing.Sm;
+  }
+
   private gridBottomSpace(): number {
-    const freeBar: number = (this.store.showFreeClass && this.freeCourses.length > 0) ? 64 : 0;
-    return px2vp(this.store.windowBottomInset) + 88 + freeBar;
+    return this.floatingBottomSpace() +
+      (this.showFreeCourseButton() ? TimetableMetrics.FloatingSize + Spacing.Sm : 0);
   }
 
   /** 滚动内容顶部留白：标题栏 + 状态栏。 */
@@ -579,18 +582,20 @@ export struct TimetableView {
 
   @Builder
   private floatingActions() {
-    // 自由时间按钮的徽标向外突出，外层容器比 Home 按钮宽 12vp；
-    // 统一右对齐后两个圆形按钮的中心线才会一致。
     Column({ space: Spacing.Md }) {
       if (this.store.tmpWeekIndex !== this.store.weekIndex) {
-        BackToCurrentWeekButton({
+        TimetableActionButton({
+          icon: $r('sys.symbol.house'),
+          label: '回到本周',
           onTap: (): void => {
             this.backToCurrentWeek();
           }
         })
       }
-      if (this.store.showFreeClass && this.freeCourses.length > 0) {
-        FreeCourseEntryButton({
+      if (this.showFreeCourseButton()) {
+        TimetableActionButton({
+          icon: $r('sys.symbol.clock'),
+          label: `自由时间课程，${this.freeCourses.length} 门`,
           count: this.freeCourses.length,
           onTap: (): void => {
             this.freeCourseSheetShown = true;
@@ -598,8 +603,12 @@ export struct TimetableView {
         })
       }
     }
-    .width(FLOATING_ACTIONS_WIDTH)
-    .alignItems(HorizontalAlign.End)
+    .width('100%')
+    // 在父内容区内左右对齐，不能用整窗宽度平移：PC 内容区已扣除侧栏。
+    .alignItems(this.isFloatingRight ? HorizontalAlign.End : HorizontalAlign.Start)
+    .padding({ left: Spacing.Lg, right: Spacing.Lg })
+    .margin({ bottom: this.floatingBottomSpace() })
+    .hitTestBehavior(HitTestMode.Transparent)
   }
 
   build() {
@@ -708,22 +717,7 @@ export struct TimetableView {
       .edgeEffect(EdgeEffect.Spring)
       .align(Alignment.TopStart)
 
-      // 右下角浮动按钮：回到本周（仅划离本周时显示）在自由时间课程入口上方
-      if (this.store.tmpWeekIndex !== this.store.weekIndex ||
-        (this.store.showFreeClass && this.freeCourses.length > 0)) {
-        Column() {
-          this.floatingActions()
-        }
-        .width('100%')
-        // 在父内容区内左右对齐，不能用整窗宽度平移：PC 内容区已扣除侧栏。
-        .alignItems(this.isFloatingRight ? HorizontalAlign.End : HorizontalAlign.Start)
-        .padding({
-          left: this.isFloatingRight ? 0 : Spacing.Lg,
-          right: this.isFloatingRight ? Spacing.Lg : 0
-        })
-        .margin({ bottom: px2vp(this.store.windowBottomInset) + 88 })
-        .hitTestBehavior(HitTestMode.Transparent)
-      }
+      this.floatingActions()
 
       // ArkUI 同一组件挂多个 bindSheet 会互相干扰（详情 sheet 只暗屏不弹内容），
       // 每个半模态挂到独立隐形锚点上。

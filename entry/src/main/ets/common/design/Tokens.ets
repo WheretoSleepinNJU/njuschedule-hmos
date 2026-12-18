@@ -57,8 +57,6 @@ export class Colors {
   static readonly Background: Resource = $r('app.color.app_bg');
   static readonly AppBar: Resource = $r('app.color.app_appbar');
   static readonly Surface: Resource = $r('app.color.app_surface');
-  /** 浮动按钮底板（跟随系统深浅色）。 */
-  static readonly Floating: Resource = $r('app.color.app_floating');
   static readonly SurfaceHigh: Resource = $r('app.color.app_surface_high');
   static readonly SurfacePressed: Resource = $r('app.color.app_surface_pressed');
   /** 半透明表面（用于浮在内容上的条/卡片，配合背景模糊）。 */
@@ -92,6 +90,8 @@ export class Colors {
 
 /** 课表网格的几何常量（旧版 `classHeight` 默认 50，可在设置里调整）。 */
 export class TimetableMetrics {
+  static readonly FloatingSize: number = 56;
+  static readonly FloatingBadge: number = 18;
   static readonly HeaderHeight: number = 56;
   static readonly TimeColumnWidth: number = 40;
   static readonly DefaultClassHeight: number = 50;
