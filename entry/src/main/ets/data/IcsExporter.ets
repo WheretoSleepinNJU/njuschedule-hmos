@@ -38,8 +38,8 @@ function minutes(value: string): number {
   return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
-function utc(date: Date): string {
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function utc(iso: string): string {
+  return iso.slice(0, 19).replace(/[-:]/g, '') + 'Z';
 }
 
 export function icsFileName(name: string): string {
@@ -52,14 +52,14 @@ export function encodeIcs(name: string, courses: Course[], periods: ClassPeriod[
   const monday: Date = DateUtils.mondayOf(now);
   // 课表按上海时间排课，设备切换时区也不改变作息对应的 UTC 时刻。
   const base: number = Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate(), -8);
-  const stamp: string = utc(now);
+  const stamp: string = utc(now.toISOString());
   const lines: string[] = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//idealclover//NJU Schedule//ZH-CN',
     'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + escapeText(name)];
   const encoder: util.TextEncoder = new util.TextEncoder();
   const base64: util.Base64Helper = new util.Base64Helper();
   let index: number = 0;
   for (const course of courses) {
-    if (course.weekTime === 0) {
+    if (course.weekTime === 0 || course.weeks.length === 0) {
       continue;
     }
     const first: number = course.startTime - 1;
@@ -67,27 +67,22 @@ export function encodeIcs(name: string, courses: Course[], periods: ClassPeriod[
     if (course.weekTime < 1 || course.weekTime > 7 || first < 0 || last < first || last >= periods.length) {
       throw new Error('无效的课程节次');
     }
-    if (course.weeks.length === 0) {
-      continue;
-    }
     const from: number = minutes(periods[first].start);
     const to: number = minutes(periods[last].end);
     if (to <= from) {
       throw new Error('无效的课程时长');
     }
     for (const week of new Set<number>(course.weeks)) {
-      if (!Number.isInteger(week) || week < 1) {
+      if (week < 1) {
         throw new Error('无效的课程周次');
       }
       const days: number = (week - currentWeek) * 7 + course.weekTime - 1;
       const day: number = base + days * 86400000;
-      const start: Date = new Date(day + from * 60000);
-      const end: Date = new Date(day + to * 60000);
+      const start = new Date(day + from * 60000).toISOString();
+      const end = new Date(day + to * 60000).toISOString();
       // UID 与上游使用相同的 JSON 字段顺序及无填充 Base64URL，重复导出保持稳定。
-      const key: string = JSON.stringify([name, course.name, start.toISOString(), end.toISOString(),
-        course.classroom, index++]);
-      const uid: string = base64.encodeToStringSync(encoder.encodeInto(key))
-        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const key = JSON.stringify([name, course.name, start, end, course.classroom, index++]);
+      const uid = base64.encodeToStringSync(encoder.encodeInto(key), util.Type.BASIC_URL_SAFE).replace(/=+$/, '');
       lines.push('BEGIN:VEVENT', 'UID:' + uid + '@nju-schedule.idealclover', 'DTSTAMP:' + stamp,
         'DTSTART:' + utc(start), 'DTEND:' + utc(end), 'SUMMARY:' + escapeText(course.name));
       if (course.classroom) {

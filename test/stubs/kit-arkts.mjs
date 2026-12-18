@@ -10,9 +10,10 @@ export const util = {
       return Buffer.from(bytes).toString('utf8');
     }
   },
+  Type: { BASIC_URL_SAFE: 2 },
   Base64Helper: class {
-    encodeToStringSync(bytes) {
-      return Buffer.from(bytes).toString('base64');
+    encodeToStringSync(bytes, type) {
+      return Buffer.from(bytes).toString(type === util.Type.BASIC_URL_SAFE ? 'base64url' : 'base64');
     }
     decodeSync(text) {
       return new Uint8Array(Buffer.from(text, 'base64'));

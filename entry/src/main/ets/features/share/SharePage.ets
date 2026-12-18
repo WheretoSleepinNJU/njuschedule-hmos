@@ -37,10 +37,8 @@ export struct SharePage {
   /** 滚动控制器（与 HdsNavDestination 绑定，获得标题栏动态模糊）。 */
   private subScroller: Scroller = new Scroller();
 
-
-  @Local tableName: string = '';
-  @Local courseCount: number = 0;
-  @Local code: string = '';
+  @Local table: CourseTable = new CourseTable();
+  @Local courses: Course[] = [];
   @Local stats: ShareCodeStats = new ShareCodeStats();
   @Local pixelMap: image.PixelMap | undefined = undefined;
   /** 二维码帧（Scan Kit 单张上限 512 字符，超长分享码需多张）。 */
@@ -77,12 +75,10 @@ export struct SharePage {
         this.errorText = '当前课表不存在';
         return;
       }
-      this.tableName = table.name;
-      const courses: Course[] = await CourseRepository.getAll(this.store.tableId);
-      this.courseCount = courses.length;
-      const stats: ShareCodeStats = await ShareCodec.encode(table.name, table.data, courses);
+      this.courses = await CourseRepository.getAll(table.id);
+      this.table = table;
+      const stats: ShareCodeStats = await ShareCodec.encode(table.name, table.data, this.courses);
       this.stats = stats;
-      this.code = stats.code;
       this.qrFrames = ShareCodec.splitQrFrames(stats.code);
       this.qrIndex = 0;
       await this.renderQr(this.qrFrames.length > 0 ? this.qrFrames[0] : stats.code);
@@ -138,11 +134,8 @@ export struct SharePage {
   }
 
   private async copyCode(): Promise<void> {
-    if (this.code === '') {
-      return;
-    }
     try {
-      const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.code);
+      const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.stats.code);
       await pasteboard.getSystemPasteboard().setData(data);
       Feedback.toast(this.getUIContext(), '分享码已复制到剪贴板');
     } catch (err) {
@@ -254,17 +247,17 @@ export struct SharePage {
   private async exportIcs(): Promise<void> {
     this.exportingIcs = true;
     try {
-      const id: number = this.store.tableId;
-      const courses: Course[] = await CourseRepository.getAll(id);
-      const periods = await CourseTableRepository.getClassTimeList(id);
-      const week = await WeekUtil.peekWeekForTable(id);
-      const content: string = encodeIcs(this.tableName, courses, periods, week.week);
+      const table = this.table;
+      const courses = this.courses;
+      const week = await WeekUtil.peekWeekForTable(table.id);
+      const periods = CourseTableRepository.parseClassTimeList(table.data);
+      const content = encodeIcs(table.name, courses, periods, week.week);
       if (!content) {
         Feedback.toast(this.getUIContext(), '当前课表没有已安排上课时间的课程');
         return;
       }
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      await shareCalendar(context, this.tableName, content);
+      await shareCalendar(context, table.name, content);
     } catch (err) {
       const message = err instanceof Error ? err.message : '请稍后重试';
       Feedback.toast(this.getUIContext(), `ICS 文件导出失败：${message}`);
@@ -274,6 +267,7 @@ export struct SharePage {
   }
 
   private actionMenuItems(): MenuElement[] {
+    const ready = !this.busy && !this.regenerating;
     return [
       {
         value: '扫一扫',
@@ -286,7 +280,7 @@ export struct SharePage {
       {
         value: '复制分享码',
         icon: $r('sys.symbol.text_clipboard'),
-        enabled: !this.busy && !this.regenerating && this.code !== '',
+        enabled: ready && this.stats.code !== '',
         action: () => {
           this.actionsMenuOpen = false;
           this.copyCode();
@@ -295,7 +289,7 @@ export struct SharePage {
       {
         value: '导出为 ICS 文件',
         icon: $r('sys.symbol.calendar'),
-        enabled: !this.busy && !this.regenerating && !this.exportingIcs,
+        enabled: ready && this.table.id > 0 && !this.exportingIcs,
         action: () => {
           this.actionsMenuOpen = false;
           this.exportIcs();
@@ -304,7 +298,7 @@ export struct SharePage {
       {
         value: '重新生成',
         icon: $r('sys.symbol.arrow_clockwise'),
-        enabled: !this.busy && !this.regenerating,
+        enabled: ready,
         action: () => {
           this.actionsMenuOpen = false;
           this.load();
@@ -399,11 +393,11 @@ export struct SharePage {
             .lineHeight(18)
       }
 
-      Text(this.tableName)
+      Text(this.table.name)
         .fontSize(FontSize.Title)
         .fontWeight(FontWeight.Medium)
         .fontColor(Colors.TextPrimary)
-      Text(`${this.courseCount} 门课程 · 分享码 ${this.stats.base64Chars} 字符`)
+      Text(`${this.courses.length} 门课程 · 分享码 ${this.stats.base64Chars} 字符`)
         .fontSize(FontSize.BodySm)
         .fontColor(Colors.TextTertiary)
 
