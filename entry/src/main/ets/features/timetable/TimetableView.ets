@@ -61,8 +61,8 @@ export struct TimetableView {
   /** 按周缓存布局块，避免同一次页面 build 里为 5–7 个日期列重复构造 ScheduleModel。 */
   private blocksCache: Map<number, LayoutBlock[]> = new Map();
   private blocksCacheSignature: string = '';
-  /** Swiper 当前页（只在 onChange 里更新，不与周次状态绑定，避免滑动中重设页码导致闪动）。 */
-  @Local currentIndex: number = 0;
+  /** 只用于同步外部跳周，不绑定 Swiper.index，避免滑动中重设页码。 */
+  private currentIndex: number = 0;
   /** 用户手势滑动中：此时不响应外部跳页，避免打断 / 回弹。 */
   private userSwiping: boolean = false;
   /** 外部跳周时是否使用滑动动画（「回到本周」按钮使用）。 */
@@ -85,13 +85,9 @@ export struct TimetableView {
       }
     };
 
-  @Local loading: boolean = true;
   @Local periods: ClassPeriod[] = [];
   @Local pool: number[] = [];
-  @Local freeCourses: Course[] = [];
   @Local todayWeekday: number = 1;
-  /** 当前课表名（对齐系统日历标题：课表名 + 周次）。 */
-  @Local tableName: string = '我的课表';
 
   @Local detailShown: boolean = false;
   @Local detailCourse: Course = new Course();
@@ -109,7 +105,6 @@ export struct TimetableView {
   private sheetTableWeeks: Map<number, number> = new Map();
 
   aboutToAppear(): void {
-    this.todayWeekday = DateUtils.weekdayOneBased(new Date());
     this.loadBackground();
     this.reload();
     if (this.active) {
@@ -195,7 +190,6 @@ export struct TimetableView {
 
   @Monitor('store.weekIndex', 'store.tmpWeekIndex')
   onWeekChanged(_monitor: IMonitor): void {
-    this.refreshCurrentWeekData();
     // 外部改周（箭头 / 选择器 / 设置）：把 Swiper 跳到对应页（等价旧版 jumpToPage）
     if (this.userSwiping) {
       return;
@@ -223,33 +217,20 @@ export struct TimetableView {
   // ------------------------------------------------------------------ 数据
 
   private async reload(): Promise<void> {
-    this.loading = true;
     try {
       this.todayWeekday = DateUtils.weekdayOneBased(new Date());
       this.periods = await CourseTableRepository.getClassTimeList(this.store.tableId);
       hilog.info(0x0000, 'NjuTable', 'tableId=%{public}d periods=%{public}d', this.store.tableId, this.periods.length);
       this.pool = await ColorPool.get();
-      try {
-        const table = await CourseTableRepository.getById(this.store.tableId);
-        if (table !== null && table.name !== '') {
-          this.tableName = table.name;
-        }
-      } catch (err) {
-        // 课表名读取失败不阻塞课表渲染。
-      }
       const courses: Course[] = await CourseRepository.getAll(this.store.tableId);
       hilog.info(0x0000, 'NjuTable', 'courses=%{public}d ch=%{public}d', courses.length, this.store.classHeight);
       ColorPool.prepare(courses, this.pool);
       this.allCourses = courses;
       this.blocksCache.clear();
       this.blocksCacheSignature = '';
-      this.refreshCurrentWeekData();
     } catch (err) {
       console.error(`[Timetable] 加载失败: ${JSON.stringify(err)}`);
       this.allCourses = [];
-      this.freeCourses = [];
-    } finally {
-      this.loading = false;
     }
   }
 
@@ -282,21 +263,19 @@ export struct TimetableView {
   // 各周共用同一画布，节次行数改变会改变画布高度，左右翻周不参与绘制。
   private gridContext: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
 
-  @Monitor('store.isDark', 'store.classHeight')
+  @Monitor('store.isDark')
   private drawGridLines(): void {
     const ctx = this.gridContext;
     const width = ctx.width;
     const height = ctx.height;
-    if (width <= 0 || height <= 0) {
-      return;
-    }
     ctx.clearRect(0, 0, width, height);
     ctx.strokeStyle = ColorMetrics.resourceColor(Colors.GridLine).color;
     ctx.lineWidth = TimetableMetrics.GridLineWidth;
     ctx.setLineDash([Spacing.Xs, Spacing.Xs]);
     ctx.beginPath();
+    const lastY = height - TimetableMetrics.GridLineWidth / 2;
     for (let i = 1; i <= this.periods.length; i++) {
-      const y = Math.min(i * this.store.classHeight, height - TimetableMetrics.GridLineWidth / 2);
+      const y = Math.min(i * this.store.classHeight, lastY);
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
     }
@@ -307,17 +286,10 @@ export struct TimetableView {
     return this.periods.length * this.store.classHeight;
   }
 
-  /** 某一周的课表数据（等价旧版 presenter.refreshClasses(tableIndex, weekNum) 的结果）。 */
-  private modelFor(week: number): ScheduleModel {
-    const model: ScheduleModel = new ScheduleModel(this.allCourses, week);
-    model.init();
-    return model;
-  }
-
-  /** 当前周数据用于自由时间栏 / 空态等浮层。 */
-  private refreshCurrentWeekData(): void {
-    const model: ScheduleModel = this.modelFor(this.store.tmpWeekIndex);
-    this.freeCourses = model.freeCourses;
+  /** 自由时间课程不按周过滤，翻周时无需重建课程模型。 */
+  @Computed
+  get freeCourses(): Course[] {
+    return this.allCourses.filter((course: Course) => course.weekTime === 0);
   }
 
   private weekMondayOf(week: number): Date {
@@ -344,7 +316,8 @@ export struct TimetableView {
   }
 
   private layoutBlocksFor(week: number): LayoutBlock[] {
-    const model: ScheduleModel = this.modelFor(week);
+    const model = new ScheduleModel(this.allCourses, week);
+    model.init();
     const blocks: LayoutBlock[] = [];
     for (let i = 0; i < model.activeCourses.length; i++) {
       const course: Course = model.activeCourses[i];
@@ -725,7 +698,6 @@ export struct TimetableView {
               }
               this.userSwiping = true;
               this.changeWeek(targetIndex + 1);
-              this.refreshCurrentWeekData();
             })
             .onChange((index: number) => {
               this.currentIndex = index;
@@ -733,7 +705,6 @@ export struct TimetableView {
               const target: number = index + 1;
               if (target !== this.store.tmpWeekIndex) {
                 this.changeWeek(target);
-                this.refreshCurrentWeekData();
               }
             })
           }

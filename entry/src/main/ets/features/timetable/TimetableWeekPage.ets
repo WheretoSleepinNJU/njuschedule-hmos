@@ -63,7 +63,7 @@ export struct TimetableWeekPage {
         .width(TimetableMetrics.TimeColumnWidth)
         .height(this.classHeight)
         .justifyContent(FlexAlign.Center)
-      }, (period: ClassPeriod, index: number) => `t-${this.week}-${this.classHeight}-${index}`)
+      }, (period: ClassPeriod, index: number) => `t-${index}-${period.start}-${period.end}`)
     }
     .width(TimetableMetrics.TimeColumnWidth)
   }
