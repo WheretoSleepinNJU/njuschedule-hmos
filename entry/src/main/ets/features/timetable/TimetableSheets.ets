@@ -9,7 +9,7 @@
  */
 import { AppStore } from '../../app/AppStore';
 import { SymbolGlyphModifier } from '@kit.ArkUI';
-import { hdsTitleBarBottomBar, hdsSubPageTitleBar } from '../../common/ui/HdsSubPage';
+import { hdsTitleBarBottomBar, hdsTitleBar } from '../../common/ui/HdsSubPage';
 import {
   HdsNavDestination,
   HdsNavDestinationTitleMode,
@@ -71,7 +71,7 @@ export struct HdsSheetFrame {
   }
 
   private titleBarOptions(): HdsNavigationTitleBarOptions {
-    const options: HdsNavigationTitleBarOptions = hdsSubPageTitleBar(this.title, this.subtitle);
+    const options: HdsNavigationTitleBarOptions = hdsTitleBar(this.title, this.subtitle, this.menu);
     options.enableComponentSafeArea = true;
     options.avoidLayoutSafeArea = false;
     if (this.showBack) {
@@ -89,9 +89,6 @@ export struct HdsSheetFrame {
           this.onClose();
         }
       };
-    }
-    if (this.menu !== undefined) {
-      options.content!.menu = this.menu;
     }
     if (this.bottomBarHeight > 0 && this.bottomBar !== undefined) {
       // 胶囊行并入标题栏自定义区域，不再作为正文里的普通 Row。

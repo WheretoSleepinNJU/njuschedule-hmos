@@ -544,7 +544,7 @@ export struct ManageTablesPage {
           .height(1)
           .margin({
             top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 2,
-            right: 32
+            right: Spacing.Xxxl + this.store.titleButtonInsetVp
           })
           .bindMenu(this.addMenuOpen, this.addMenuItems, {
             placement: Placement.BottomRight,

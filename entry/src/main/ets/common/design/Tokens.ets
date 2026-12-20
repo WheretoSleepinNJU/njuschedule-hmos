@@ -53,6 +53,7 @@ export class HdsMetrics {
   static readonly TitleBarBreathing: number = 8;
   /** HDS IconStyleMode.NORMAL 的标题栏图标默认尺寸（24vp）。 */
   static readonly TitleBarIconSize: number = 24;
+  static readonly TitleBarButtonSize: number = 40;
   /** 底部悬浮胶囊页签占位高度：胶囊高度 + 底部间距。 */
   static readonly FloatingTabBarClearance: number = 80;
 

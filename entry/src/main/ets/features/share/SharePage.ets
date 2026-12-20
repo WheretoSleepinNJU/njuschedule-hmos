@@ -426,7 +426,7 @@ export struct SharePage {
         .width(1)
         .height(1)
         .position({
-          right: Spacing.Xxxl,
+          right: Spacing.Xxxl + this.store.titleButtonInsetVp,
           top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
         })
         .id(SHARE_MENU_ANCHOR)

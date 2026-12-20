@@ -111,6 +111,10 @@ export class AppState {
     store.windowBottomInset = bottomPx;
   }
 
+  static setTitleButtonInset(vp: number): void {
+    AppState.store().titleButtonInsetVp = vp;
+  }
+
   static setWindowSize(widthPx: number, heightPx: number): void {
     const store: AppStore = AppState.store();
     store.windowWidth = widthPx;

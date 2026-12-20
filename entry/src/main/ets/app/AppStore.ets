@@ -21,6 +21,7 @@ export class AppStore {
   @Trace windowHeight: number = 0;
   @Trace windowTopInset: number = 0;
   @Trace windowBottomInset: number = 0;
+  @Trace titleButtonInsetVp: number = 0;
 
   // ---- 外壳 / 导航 ----
   @Trace weekPickerOpen: boolean = false;

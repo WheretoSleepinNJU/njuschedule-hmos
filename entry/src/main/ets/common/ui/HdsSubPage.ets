@@ -18,19 +18,24 @@
  */
 import { hdsMaterial, HdsNavigationMenuContentOptions, HdsNavigationTitle, HdsNavigationTitleBarOptions,
   ScrollEffectType } from '@kit.UIDesignKit';
+import { LengthMetrics } from '@kit.ArkUI';
+import { AppState } from '../../app/AppState';
+import { Spacing } from '../design/Tokens';
+import { IS_2IN1 } from '../DeviceType';
 import { ShellRouter } from '../ShellRouter';
 
-/** 生成标准子页面标题栏配置：系统渐变模糊 + 自适应光感材质（与主 HdsNavigation 一致）。 */
-export function hdsSubPageTitleBar(title: string, subtitle: string = '',
-  menu?: HdsNavigationMenuContentOptions): HdsNavigationTitleBarOptions {
+/** 通用标题栏材质与内容，半模态不占用窗口三键区域。 */
+export function hdsTitleBar(title: string, subtitle: string, menu?: HdsNavigationMenuContentOptions):
+  HdsNavigationTitleBarOptions {
   const titleObj: HdsNavigationTitle = { mainTitle: title };
   if (subtitle !== '') {
     titleObj.subTitle = subtitle;
   }
-  const options: HdsNavigationTitleBarOptions = {
+  return {
     avoidLayoutSafeArea: true,
     content: {
-      title: titleObj
+      title: titleObj,
+      menu: menu
     },
     style: {
       scrollEffectOpts: {
@@ -42,8 +47,16 @@ export function hdsSubPageTitleBar(title: string, subtitle: string = '',
       }
     }
   };
-  if (menu !== undefined) {
-    options.content!.menu = menu;
+}
+
+/** PC 全宽页面和分栏右页避让窗口三键，分栏左页传入 0。 */
+export function hdsSubPageTitleBar(title: string, subtitle: string = '',
+  menu?: HdsNavigationMenuContentOptions, windowInset?: number): HdsNavigationTitleBarOptions {
+  const options = hdsTitleBar(title, subtitle, menu);
+  if (IS_2IN1) {
+    const inset = windowInset ?? AppState.store().titleButtonInsetVp;
+    // API 26 分栏时省略 padding 会沿用全宽时的三键留白，显式恢复窄栏默认边距。
+    options.padding = { end: LengthMetrics.vp(inset > 0 ? inset + Spacing.Sm : Spacing.Lg) };
   }
   return options;
 }

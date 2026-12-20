@@ -12,6 +12,7 @@
 import {
   HdsNavigation,
   HdsNavDestination,
+  HdsNavigationTitleBarOptions,
   HdsNavigationMenuContentOptions,
   HdsTabs,
   HdsTabsController,
@@ -24,6 +25,7 @@ import { TimeGreeting } from '../common/TimeGreeting';
 import { CourseEditParam } from '../common/RouteParams';
 import { AppState } from '../app/AppState';
 import { AppStore } from '../app/AppStore';
+import { hdsSubPageTitleBar } from '../common/ui/HdsSubPage';
 import { HdsTabPage } from '../common/ui/HdsTabPage';
 import { REGULAR_MATERIAL } from '../common/ui/SystemMaterial';
 import { menuItemDividerStyle } from '../common/ui/MenuDivider';
@@ -69,7 +71,7 @@ struct Index {
     $r('sys.symbol.gearshape_fill')
   ];
   /** 2in1/PC 使用侧边导航；平板和手机保留底部胶囊。 */
-  private readonly is2in1: boolean = IS_2IN1;
+  @Local sidebarVisible: boolean = true;
   /** 宽屏 Split 的左侧主栏宽度，与 HdsNavigation.navBarWidth 保持一致。 */
   private readonly splitNavWidth: number = 420;
   /** 「课程」Tab 标题栏 + 菜单是否展开。 */
@@ -188,30 +190,28 @@ struct Index {
     return `${this.tableName} · 第 ${displayedWeek} 周${offWeekSuffix}`;
   }
 
-  /**
-   * 课表页标题 + 副标题的横向触发区宽度。
-   * 起始内间距取 HDS 标题栏官方默认值（<600vp 16、<840vp 24、≥840vp 32），
-   * 再按文字实测宽度加余量，并限制在页面宽度内。
-   */
-  private titleHotZoneWidth(): number {
-    const pageWidth: number = px2vp(this.store.windowWidth);
-    let startPadding: number = 16;
-    if (pageWidth >= 840) {
-      startPadding = 32;
-    } else if (pageWidth >= 600) {
-      startPadding = 24;
+  /** HDS 标题栏的起始边距。电脑端的标题点击区需避开左侧折叠按钮。 */
+  private titleStartPadding(): number {
+    if (this.isWideShell()) {
+      return Spacing.Xxxl;
     }
-    const measure = this.getUIContext().getMeasureUtils();
-    const titleWidth: number = px2vp(measure.measureText({
+    return this.store.breakpoint === BreakpointName.Md ? Spacing.Xxl : Spacing.Lg;
+  }
+
+  private titleHotZoneWidth(): number {
+    const context = this.getUIContext();
+    const measure = context.getMeasureUtils();
+    const titleWidth: number = context.px2vp(measure.measureText({
       textContent: this.greeting,
       fontSize: FontSize.Headline,
       fontWeight: FontWeight.Medium
     }));
-    const subtitleWidth: number = px2vp(measure.measureText({
+    const subtitleWidth: number = context.px2vp(measure.measureText({
       textContent: this.timetableSubtitle(),
       fontSize: FontSize.BodySm
     }));
-    return Math.min(pageWidth, startPadding + Math.max(titleWidth, subtitleWidth) + Spacing.Xl);
+    const padding: number = IS_2IN1 ? 0 : this.titleStartPadding();
+    return Math.min(context.px2vp(this.store.windowWidth), padding + Math.max(titleWidth, subtitleWidth) + Spacing.Xl);
   }
 
   private updateBreakpoint(): void {
@@ -220,6 +220,32 @@ struct Index {
     if (next !== this.store.breakpoint) {
       AppState.setBreakpoint(next);
     }
+  }
+
+  // 分栏后一级页面位于左栏，三键只占用右侧子页面。
+  @Computed
+  get tabWindowInset(): number {
+    return this.navigationMode === NavigationMode.Split ? 0 : this.store.titleButtonInsetVp;
+  }
+
+  private tabTitleBar(title: string, subtitle: string = '', menu?: HdsNavigationMenuContentOptions):
+    HdsNavigationTitleBarOptions {
+    const options = hdsSubPageTitleBar(title, subtitle, menu, this.tabWindowInset);
+    if (!IS_2IN1) {
+      return options;
+    }
+    options.content!.backIcon = {
+      icon: this.sidebarVisible ? $r('sys.symbol.close_sidebar') : $r('sys.symbol.open_sidebar'),
+      type: IconStyleMode.NORMAL,
+      label: this.sidebarVisible ? '收起侧栏' : '展开侧栏',
+      action: () => {
+        // API 26 电脑端直接切换 showSideBar 会瞬时显隐，用 UIContext.animateTo 为布局变化添加过渡。
+        this.getUIContext().animateTo({ duration: 360, curve: Curve.Friction }, () => {
+          this.sidebarVisible = !this.sidebarVisible;
+        });
+      }
+    };
+    return options;
   }
 
   /** 「课程」Tab 标题栏右上角 +：打开教务导入 / 添加课程小菜单。 */
@@ -351,8 +377,7 @@ struct Index {
   private tabContents() {
     TabContent() {
       HdsTabPage({
-        title: this.greeting,
-        subtitle: this.timetableSubtitle(),
+        titleBar: this.tabTitleBar(this.greeting, this.timetableSubtitle()),
         scrollables: this.timetableTabScrollables
       }) {
         TimetableView({
@@ -366,8 +391,7 @@ struct Index {
 
     TabContent() {
       HdsTabPage({
-        title: this.tabLabels[1],
-        menu: this.courseMenuContent(),
+        titleBar: this.tabTitleBar(this.tabLabels[1], '', this.courseMenuContent()),
         scrollables: [this.coursesScroller]
       }) {
         Stack() {
@@ -378,7 +402,7 @@ struct Index {
             .width(1)
             .height(1)
             .position({
-              right: Spacing.Xxxl,
+              right: Spacing.Xxxl + this.tabWindowInset,
               top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 2
             })
             .bindMenu(this.coursesMenuOpen, this.courseMenuItems, {
@@ -395,7 +419,7 @@ struct Index {
 
     TabContent() {
       HdsTabPage({
-        title: this.tabLabels[2],
+        titleBar: this.tabTitleBar(this.tabLabels[2]),
         scrollables: [this.settingsScroller]
       }) {
         SettingsView({ pageStack: this.pageStack, scroller: this.settingsScroller })
@@ -410,7 +434,7 @@ struct Index {
       this.tabContents()
     }
     .animationDuration(0)
-    .barHeight(this.is2in1 ? 0 : 56)
+    .barHeight(IS_2IN1 ? 0 : 56)
     .vertical(false)
     .scrollable(false)
     .barPosition(BarPosition.End)
@@ -465,7 +489,10 @@ struct Index {
         Row()
           .width(this.titleHotZoneWidth())
           .height(HdsMetrics.TitleBarHeight)
-          .position({ x: 0, y: px2vp(this.store.windowTopInset) })
+          .position({
+            x: IS_2IN1 ? this.titleStartPadding() + HdsMetrics.TitleBarButtonSize : 0,
+            y: this.getUIContext().px2vp(this.store.windowTopInset)
+          })
           .onClick(() => {
             AppState.setWeekPickerOpen(true);
           })
@@ -476,7 +503,7 @@ struct Index {
   }
 
   build() {
-    if (this.is2in1) {
+    if (IS_2IN1) {
       SideBarContainer(SideBarContainerType.Embed) {
         DesktopSideBar({
           labels: this.tabLabels,
@@ -488,7 +515,7 @@ struct Index {
         })
         this.mainContent()
       }
-      .showSideBar(true)
+      .showSideBar(this.sidebarVisible)
       .sideBarWidth(240)
       .showControlButton(false)
       .autoHide(false)

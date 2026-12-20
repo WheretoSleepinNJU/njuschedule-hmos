@@ -20,6 +20,8 @@ import { AppBootstrap } from '../app/AppBootstrap';
 import { WidgetData } from '../data/WidgetData';
 import { AppState } from '../app/AppState';
 import { BackgroundImage } from '../data/BackgroundImage';
+import { IS_2IN1 } from '../common/DeviceType';
+import { HdsMetrics } from '../common/design/Tokens';
 
 const DOMAIN = 0x0000;
 
@@ -95,6 +97,22 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
+      // 自由窗口适配指南：loadContent 生效后隐藏装饰栏，保留系统窗口三键。
+      if (IS_2IN1) {
+        try {
+          const mainWindow = windowStage.getMainWindowSync();
+          mainWindow.setWindowDecorVisible(false);
+          mainWindow.setWindowDecorHeight(HdsMetrics.TitleBarHeight);
+          // TitleButtonRect 以窗口右上角为原点，单位为 vp。
+          const updateButtons = (rect: window.TitleButtonRect): void => {
+            AppState.setTitleButtonInset(rect.right + rect.width);
+          };
+          mainWindow.on('windowTitleButtonRectChange', updateButtons);
+          updateButtons(mainWindow.getTitleButtonRect());
+        } catch (error) {
+          hilog.warn(DOMAIN, 'EntryAbility', 'PC window decoration failed: %{public}s', JSON.stringify(error));
+        }
+      }
     });
 
     // 窗口尺寸写入 AppStore，供外壳与页面选择断点。
