@@ -420,14 +420,14 @@ export struct SharePage {
         .width('100%')
         .height('100%')
 
-        // 标题栏四点菜单的锚点：透明零尺寸，菜单从右上角展开。
+        // 菜单锚点跟随分享页右边缘。
         Stack() {
         }
         .width(1)
         .height(1)
         .position({
-          x: Math.max(0, this.getUIContext().px2vp(this.store.windowWidth) - 32),
-          y: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
+          right: Spacing.Xxxl,
+          top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
         })
         .id(SHARE_MENU_ANCHOR)
         .bindMenu(this.actionsMenuOpen, this.actionMenuItems, {

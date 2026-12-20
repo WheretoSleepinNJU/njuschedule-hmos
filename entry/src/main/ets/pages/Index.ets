@@ -180,11 +180,6 @@ struct Index {
       NavigationMode.Split : NavigationMode.Stack;
   }
 
-  private contentTopSpace(): number {
-    // 沉浸布局下内容从窗口顶部开始，需要额外让出状态栏高度
-    return HdsMetrics.TitleBarHeight + HdsMetrics.TitleBarBreathing + px2vp(this.store.windowTopInset);
-  }
-
   /** 课表 Tab 副标题（与标题栏配置共用，避免两处字符串不一致）。 */
   private timetableSubtitle(): string {
     const displayedWeek: number = this.store.tmpWeekIndex;
@@ -375,8 +370,25 @@ struct Index {
         menu: this.courseMenuContent(),
         scrollables: [this.coursesScroller]
       }) {
-        CoursesView({ pageStack: this.pageStack, active: this.activeTabIndex === 1,
-          tableId: this.store.tableId, scroller: this.coursesScroller })
+        Stack() {
+          CoursesView({ pageStack: this.pageStack, active: this.activeTabIndex === 1,
+            tableId: this.store.tableId, scroller: this.coursesScroller })
+          // ArkUI position(Edges) 相对课程栏定位，分栏和桌面侧栏均由父容器布局处理。
+          Row()
+            .width(1)
+            .height(1)
+            .position({
+              right: Spacing.Xxxl,
+              top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 2
+            })
+            .bindMenu(this.coursesMenuOpen, this.courseMenuItems, {
+              placement: Placement.BottomRight,
+              systemMaterial: REGULAR_MATERIAL,
+              onDisappear: () => {
+                this.coursesMenuOpen = false;
+              }
+            })
+        }
       }
     }
     .tabBar(this.bottomTabBar(this.tabIcons[1], this.tabLabels[1]))
@@ -446,24 +458,6 @@ struct Index {
       .width('100%')
       .height('100%')
       .backgroundColor(Colors.Background)
-
-      // 课程页标题栏 + 的展开菜单：透明锚点定位在标题栏右上角下方。
-      if (this.activeTabIndex === 1) {
-        Row()
-          .width(1)
-          .height(1)
-          .position({
-            x: Math.max(0, (this.isWideShell() && this.pageStack.getAllPathName().length > 0 ? this.splitNavWidth : this.getUIContext().px2vp(this.store.windowWidth)) - 32),
-            y: this.contentTopSpace() - 2
-          })
-          .bindMenu(this.coursesMenuOpen, this.courseMenuItems, {
-            placement: Placement.BottomRight,
-            systemMaterial: REGULAR_MATERIAL,
-            onDisappear: () => {
-              this.coursesMenuOpen = false;
-            }
-          })
-      }
 
       // 课表页标题/副标题热区：只覆盖标题文字与副标题的横向范围，不再占满整条标题栏；
       // 子页面或非课表 Tab 时隐藏，避免遮挡返回键和其他标题栏内容。
