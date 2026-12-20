@@ -93,6 +93,7 @@ export class Colors {
 
 /** 课表网格的几何常量（旧版 `classHeight` 默认 50，可在设置里调整）。 */
 export class TimetableMetrics {
+  static readonly WeekOptionHeight: number = 44;
   static readonly FloatingSize: number = 56;
   static readonly FloatingBadge: number = 18;
   static readonly HeaderHeight: number = 56;

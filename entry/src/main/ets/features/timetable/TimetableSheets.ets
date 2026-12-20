@@ -19,7 +19,7 @@ import {
   IconStyleMode
 } from '@kit.UIDesignKit';
 import { ClassPeriod, LegacyConfig } from '../../common/Constants';
-import { CapsuleMetrics, Colors, FontSize, HdsMetrics, Radius, Spacing } from '../../common/design/Tokens';
+import { CapsuleMetrics, Colors, FontSize, HdsMetrics, Radius, Spacing, TimetableMetrics } from '../../common/design/Tokens';
 import { IS_2IN1 } from '../../common/DeviceType';
 import { ColorPool } from '../../data/ColorPool';
 import { Course, CourseTable } from '../../data/models/Models';
@@ -490,6 +490,9 @@ export struct CourseListSheetContent {
   }
 }
 
+const WEEK_COLUMNS: number = 5;
+const WEEK_ROWS: number = Math.ceil(LegacyConfig.MAX_WEEKS / WEEK_COLUMNS);
+
 /** 底部半模态：切换课表 + 课程周数（HDS 半模态标题栏）。 */
 @ComponentV2
 export struct WeekPickerSheetContent {
@@ -510,12 +513,50 @@ export struct WeekPickerSheetContent {
   @Event onConfirm: () => void = () => {
   };
 
+  private readonly weeks: number[] = this.weekOptions();
+
   private weekOptions(): number[] {
     const options: number[] = [];
     for (let i = 1; i <= LegacyConfig.MAX_WEEKS; i++) {
       options.push(i);
     }
     return options;
+  }
+
+  @Local private cellWidth: number = 0;
+
+  @Builder
+  private weekGrid(labels: boolean) {
+    Grid() {
+      ForEach(this.weeks, (week: number) => {
+        GridItem() {
+          if (labels) {
+            Text(week === this.currentWeek ? '本周' : `${week}`)
+              .width('100%')
+              .height(TimetableMetrics.WeekOptionHeight)
+              .textAlign(TextAlign.Center)
+              .fontSize(FontSize.Body)
+              .fontColor(week === this.selectedWeek ? this.store.accentOn : Colors.TextPrimary)
+              .onClick(() => {
+                this.getUIContext().animateTo({ duration: 240, curve: Curve.Smooth }, () => {
+                  this.onSelectWeek(week);
+                });
+              })
+          } else {
+            Row()
+              .width('100%')
+              .height(TimetableMetrics.WeekOptionHeight)
+              .borderRadius(Radius.Md)
+              .backgroundColor($r('sys.color.comp_background_list_card'))
+          }
+        }
+      }, (week: number) => `sheet-week-${week}`)
+    }
+    .columnsTemplate('1fr 1fr 1fr 1fr 1fr')
+    .columnsGap(Spacing.Md)
+    .rowsGap(Spacing.Md)
+    .width('100%')
+    .height('100%')
   }
 
   private menuOptions(): HdsNavigationMenuContentOptions {
@@ -578,30 +619,25 @@ export struct WeekPickerSheetContent {
         .fontColor(Colors.TextPrimary)
         .width('100%')
 
-      Grid() {
-        ForEach(this.weekOptions(), (value: number) => {
-          GridItem() {
-            Text(value === this.currentWeek ? '本周' : `${value}`)
-              .fontSize(FontSize.Body)
-              .fontColor(value === this.selectedWeek ?
-                this.store.accentOn : Colors.TextPrimary)
-              .width('100%')
-              .height(44)
-              .textAlign(TextAlign.Center)
-              .backgroundColor(value === this.selectedWeek ?
-                this.store.accentDisplay : $r('sys.color.comp_background_list_card'))
-              .borderRadius(Radius.Md)
-              .onClick(() => {
-                this.onSelectWeek(value);
-              })
-          }
-        }, (value: number) => `sheet-week-${value}`)
+      Stack({ alignContent: Alignment.TopStart }) {
+        this.weekGrid(false)
+        // 仅平移选中底色，底板和点击区域始终由同一套 Grid 布局。
+        Row()
+          .width(this.cellWidth)
+          .height(TimetableMetrics.WeekOptionHeight)
+          .backgroundColor(this.store.accentDisplay)
+          .borderRadius(Radius.Md)
+          .translate({
+            x: ((this.selectedWeek - 1) % WEEK_COLUMNS) * (this.cellWidth + Spacing.Md),
+            y: Math.floor((this.selectedWeek - 1) / WEEK_COLUMNS) * (TimetableMetrics.WeekOptionHeight + Spacing.Md)
+          })
+        this.weekGrid(true)
       }
-      .columnsTemplate('1fr 1fr 1fr 1fr 1fr')
-      .columnsGap(Spacing.Md)
-      .rowsGap(Spacing.Md)
       .width('100%')
-      .height(5 * 44 + 4 * Spacing.Md)
+      .onSizeChange((_, size) => {
+        this.cellWidth = (Number(size.width) - (WEEK_COLUMNS - 1) * Spacing.Md) / WEEK_COLUMNS;
+      })
+      .height(WEEK_ROWS * TimetableMetrics.WeekOptionHeight + (WEEK_ROWS - 1) * Spacing.Md)
     }
     .width('100%')
     .padding({ left: Spacing.Xl, right: Spacing.Xl, top: Spacing.Md, bottom: Spacing.Xxl })
