@@ -610,18 +610,15 @@ export struct CourseEditPage {
     this.syncMeetingOrder();
   }
 
-  private removeMeetingDraft(target: CourseMeetingDraft): void {
+  private confirmRemoveMeeting(target: CourseMeetingDraft): void {
     if (this.saving || this.meetings.length <= 1) {
       return;
     }
-    const next: CourseMeetingDraft[] = [];
-    for (let i = 0; i < this.meetings.length; i++) {
-      if (this.meetings[i].key !== target.key) {
-        next.push(this.meetings[i]);
-      }
-    }
-    this.meetings = next;
-    this.syncMeetingOrder();
+    Feedback.confirmDanger(this.getUIContext(), '删除时段',
+      `确定删除时段 ${target.order + 1}（${target.timeSummary()}）吗？`, '删除', () => {
+        this.meetings = this.meetings.filter((draft: CourseMeetingDraft) => draft.key !== target.key);
+        this.syncMeetingOrder();
+      });
   }
 
   /** 列表变化后重排序号 / 删除入口可见性（卡片通过 @Trace 字段自动刷新）。 */
@@ -1073,7 +1070,7 @@ export struct CourseEditPage {
           CourseMeetingCard({
             draft: draft,
             onRemove: (): void => {
-              this.removeMeetingDraft(draft);
+              this.confirmRemoveMeeting(draft);
             }
           })
         }
