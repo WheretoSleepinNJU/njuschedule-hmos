@@ -25,7 +25,7 @@ import { BackgroundImage, CustomBackground } from '../../data/BackgroundImage';
 import { CustomBackgroundCard, PresetBackgroundCard } from './BackgroundCards';
 import { BackgroundMaskSetting } from './BackgroundMaskSetting';
 import { BackgroundSwitchTiming } from './BackgroundSwitchTiming';
-import { ThemeColorCard } from './ThemeColorCard';
+import { ColorChoiceCard, ThemePreview } from './ColorChoiceCard';
 import { NameDialog } from './NameDialog';
 import { WidgetData } from '../../data/WidgetData';
 import { ColorPool } from '../../data/ColorPool';
@@ -37,6 +37,14 @@ const THEME_NAMES: string[] = ['南哪紫', '清爽蓝', '松雾绿', '深海蓝
 const THEME_DESCS: string[] = ['南京哪个大学？', '南哪清爽蓝', '低饱和松绿', '沉稳深海蓝', '强烈绯红', '柔和樱粉', '冷静青灰', '淡雅蓝紫', '中性石墨灰'];
 /** 展示顺序：南哪紫置顶，其余保持原预设顺序；内部下标不变，避免迁移已存储的 themeIndex。 */
 const THEME_DISPLAY_ORDER: number[] = [ThemeAccent.DEFAULT_INDEX, 0, 1, 2, 4, 5, 6, 7, 8];
+
+@Extend(Grid)
+function colorGrid() {
+  .columnsTemplate('1fr 1fr')
+  .columnsGap(Spacing.Md)
+  .rowsGap(Spacing.Md)
+  .width('100%')
+}
 
 @ComponentV2
 export struct MoreSettingsPage {
@@ -91,9 +99,14 @@ export struct MoreSettingsPage {
 
   @Builder
   private paletteCard(palette: CourseColorPalette) {
-    Column({ space: Spacing.Sm }) {
+    ColorChoiceCard({
+      name: palette.name,
+      desc: palette.subtitle,
+      selected: this.selectedPaletteId === palette.id,
+      onTap: () => this.selectPalette(palette.id)
+    }) {
       Row() {
-        ForEach(palette.colors.slice(0, 6), (color: string, index: number) => {
+        ForEach(palette.colors.slice(0, 6), (color: string) => {
           Row()
             .layoutWeight(1)
             .height(18)
@@ -101,43 +114,9 @@ export struct MoreSettingsPage {
         }, (color: string, index: number) => `${palette.id}-swatch-${index}`)
       }
       .width('100%')
-      .height(18)
       .borderRadius(Radius.Sm)
       .clip(true)
-
-      Row() {
-        Text(palette.name)
-          .fontSize(FontSize.Body)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(Colors.TextPrimary)
-        Blank()
-        if (this.selectedPaletteId === palette.id) {
-          SymbolGlyph($r('sys.symbol.checkmark'))
-            .fontSize(14)
-            .fontColor([this.store.accentDisplay])
-        }
-      }
-      .width('100%')
-
-      Text(palette.subtitle)
-        .fontSize(FontSize.Caption)
-        .fontColor(Colors.TextTertiary)
-        .maxLines(1)
-        .width('100%')
     }
-    .width('100%')
-    .padding(Spacing.Md)
-    .backgroundColor(Colors.Surface)
-    .borderRadius(Radius.Lg)
-    .border({
-      width: this.selectedPaletteId === palette.id ? 2 : 1,
-      color: this.selectedPaletteId === palette.id ? this.store.accentDisplay : Colors.OutlineLight
-    })
-    .alignItems(HorizontalAlign.Start)
-    .onClick(() => {
-      this.selectPalette(palette.id);
-    })
-    .clickEffect({ level: ClickEffectLevel.LIGHT })
   }
 
   private async resetCourseColors(): Promise<void> {
@@ -209,39 +188,57 @@ export struct MoreSettingsPage {
   }
 
   @Builder
+  private colorGridTitle(title: string, showPalette: boolean = false) {
+    Row() {
+      Text(title)
+        .fontSize(FontSize.ListDetail)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(Colors.TextSecondary)
+      if (showPalette) {
+        Blank()
+        Text(CourseColorPalettes.get(this.selectedPaletteId).name)
+          .fontSize(FontSize.ListDetail)
+          .fontColor(Colors.TextSecondary)
+      }
+    }
+    .width('100%')
+    .padding({ left: Spacing.Md, right: Spacing.Md })
+  }
+
+  @Builder
   private themeSection(): void {
     ListItem() {
-      SettingsItemGroup({ title: '主题配色' }) {
-        Column({ space: Spacing.Md }) {
-          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
-            ForEach(THEME_DISPLAY_ORDER, (presetIndex: number, displayIndex: number) => {
-              ThemeColorCard({
-                hex: ThemeAccent.PRESETS[presetIndex],
-                index: presetIndex,
+      Column({ space: Spacing.Md }) {
+        this.colorGridTitle('主题配色')
+        Grid() {
+          ForEach(THEME_DISPLAY_ORDER, (presetIndex: number, displayIndex: number) => {
+            GridItem() {
+              ColorChoiceCard({
                 name: THEME_NAMES[displayIndex],
                 desc: THEME_DESCS[displayIndex],
-                custom: false,
-                onTap: () => {
-                  this.applyTheme(presetIndex);
-                }
-              })
-            }, (presetIndex: number) => `theme-card-${presetIndex}`)
-            ThemeColorCard({
-              hex: '',
-              index: ThemeAccent.CUSTOM_INDEX,
+                selected: this.store.themeAccentIndex === presetIndex,
+                onTap: () => this.applyTheme(presetIndex)
+              }) {
+                ThemePreview({ hex: ThemeAccent.PRESETS[presetIndex] })
+              }
+            }
+          }, (presetIndex: number) => `theme-card-${presetIndex}`)
+          GridItem() {
+            ColorChoiceCard({
               name: '自定义配色',
               desc: '自由选择',
-              custom: true,
-              onTap: () => {
-                this.selectCustomColor();
-              }
-            })
+              selected: this.store.themeAccentIndex === ThemeAccent.CUSTOM_INDEX,
+              onTap: () => this.selectCustomColor()
+            }) {
+              ThemePreview({ hex: this.store.themeCustomColor || this.store.accentDisplay })
+            }
           }
-          .width('100%')
+        }
+        .colorGrid()
 
-          if (this.store.themeAccentIndex === ThemeAccent.CUSTOM_INDEX) {
+        if (this.store.themeAccentIndex === ThemeAccent.CUSTOM_INDEX) {
+          SettingsItemGroup() {
             Column({ space: Spacing.Sm }) {
-              SettingsItemDivider({ startMargin: 12 })
               Row({ space: Spacing.Sm }) {
                 Text('自定义配色')
                   .fontSize(FontSize.ListTitle)
@@ -276,13 +273,12 @@ export struct MoreSettingsPage {
               .width('100%')
             }
             .width('100%')
+            .padding(Spacing.Md)
             .transition(TransitionEffect.OPACITY.animation({ duration: 220, curve: Curve.Smooth }))
           }
         }
-        .width('100%')
-        .padding({ left: Spacing.Md, right: Spacing.Md, top: Spacing.Md, bottom: Spacing.Md })
-        .alignItems(HorizontalAlign.Start)
       }
+      .width('100%')
     }
   }
 
@@ -491,48 +487,30 @@ export struct MoreSettingsPage {
   @Builder
   private styleSection(): void {
     ListItem() {
-      SettingsItemGroup({ title: '课程样式' }) {
-        Column({ space: Spacing.Md }) {
-          Row() {
-            Text('课程配色池')
-              .fontSize(FontSize.ListTitle)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(Colors.TextPrimary)
-            Blank()
-            Text(CourseColorPalettes.get(this.selectedPaletteId).name)
-              .fontSize(FontSize.ListDetail)
-              .fontColor(Colors.TextSecondary)
-          }
-          .width('100%')
-
-          Grid() {
-            ForEach(CourseColorPalettes.LIST, (palette: CourseColorPalette) => {
-              GridItem() {
-                this.paletteCard(palette)
-              }
-            }, (palette: CourseColorPalette) => `palette-${palette.id}`)
-          }
-          .columnsTemplate('1fr 1fr')
-          .columnsGap(Spacing.Md)
-          .rowsGap(Spacing.Md)
-          .width('100%')
+      Column({ space: Spacing.Md }) {
+        this.colorGridTitle('课程配色池', true)
+        Grid() {
+          ForEach(CourseColorPalettes.LIST, (palette: CourseColorPalette) => {
+            GridItem() {
+              this.paletteCard(palette)
+            }
+          }, (palette: CourseColorPalette) => `palette-${palette.id}`)
         }
-        .width('100%')
-        .padding({ left: Spacing.Md, right: Spacing.Md, top: Spacing.Md, bottom: Spacing.Md })
-        .alignItems(HorizontalAlign.Start)
+        .colorGrid()
 
-        SettingsItemDivider({ startMargin: 12 })
-
-        SettingsRow({
-          icon: $r('sys.symbol.paintpalette'),
-          title: '重置课程颜色',
-          showArrow: false,
-          subtitle: '在当前配色池中重新随机分配未自定义颜色的课程',
-          onTap: () => {
-            this.resetCourseColors();
-          }
-        })
+        SettingsItemGroup() {
+          SettingsRow({
+            icon: $r('sys.symbol.paintpalette'),
+            title: '重置课程颜色',
+            showArrow: false,
+            subtitle: '在当前配色池中重新随机分配未自定义颜色的课程',
+            onTap: () => {
+              this.resetCourseColors();
+            }
+          })
+        }
       }
+      .width('100%')
     }
   }
 
