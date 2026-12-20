@@ -87,7 +87,6 @@ export struct TimetableView {
 
   @Local periods: ClassPeriod[] = [];
   @Local pool: number[] = [];
-  @Local todayWeekday: number = 1;
 
   @Local detailShown: boolean = false;
   @Local detailCourse: Course = new Course();
@@ -98,11 +97,9 @@ export struct TimetableView {
   /** 底部「切换课表」半模态：课表列表 / 待确认的课表 / 待确认的周次。 */
   @Local sheetTables: CourseTable[] = [];
   @Local sheetSelectedTableId: number = 0;
-  @Local sheetSelectedWeek: number = 1;
-  /** 当前选中课表的「本周」周次；切换课程表时随选中课表更新。 */
-  @Local sheetCurrentWeek: number = 1;
-  /** 每个课表自己的当前周缓存，不再复用当前激活课表的周次。 */
-  private sheetTableWeeks: Map<number, number> = new Map();
+  /** 未手动点选时跟随预览课表的本周，避免异步读取覆盖用户选择。 */
+  @Local sheetSelectedWeek: number | undefined = undefined;
+  @Local sheetCurrentWeek: number = 0;
 
   aboutToAppear(): void {
     this.loadBackground();
@@ -218,7 +215,6 @@ export struct TimetableView {
 
   private async reload(): Promise<void> {
     try {
-      this.todayWeekday = DateUtils.weekdayOneBased(new Date());
       this.periods = await CourseTableRepository.getClassTimeList(this.store.tableId);
       hilog.info(0x0000, 'NjuTable', 'tableId=%{public}d periods=%{public}d', this.store.tableId, this.periods.length);
       this.pool = await ColorPool.get();
@@ -451,7 +447,7 @@ export struct TimetableView {
 
   /** 今天在该周中的列下标（不是本周返回 -1）。 */
   private todayColumnFor(week: number): number {
-    return week === this.store.weekIndex ? this.todayWeekday - 1 : -1;
+    return week === this.store.weekIndex ? DateUtils.weekdayOneBased(DateUtils.today()) - 1 : -1;
   }
 
   @Monitor('store.weekPickerOpen')
@@ -459,9 +455,7 @@ export struct TimetableView {
     if (!this.store.weekPickerOpen) {
       return;
     }
-    this.sheetSelectedWeek = this.store.tmpWeekIndex;
-    this.sheetSelectedTableId = this.store.tableId;
-    this.sheetCurrentWeek = this.store.weekIndex;
+    this.selectSheetTable(this.store.tableId);
     this.loadSheetData();
   }
 
@@ -471,61 +465,56 @@ export struct TimetableView {
     } catch (err) {
       console.warn(`[Timetable] 加载课表列表失败: ${JSON.stringify(err)}`);
       this.sheetTables = [];
-      return;
     }
-    const weeks: Map<number, number> = new Map();
-    for (let i = 0; i < this.sheetTables.length; i++) {
-      const tableId: number = this.sheetTables[i].id;
-      try {
-        weeks.set(tableId, (await WeekUtil.peekWeekForTable(tableId)).week);
-      } catch (err) {
-        console.warn(`[Timetable] 读取课表周次失败: ${JSON.stringify(err)}`);
-      }
-    }
-    this.sheetTableWeeks = weeks;
   }
 
-  /** 异步加载完成后，只有该课表仍是当前选中项才更新半模态周次。 */
-  private applySheetTableWeek(tableId: number, week: number): void {
-    if (this.sheetSelectedTableId !== tableId) {
-      return;
+  @Monitor('store.weekIndex')
+  private onCurrentWeekChanged(_monitor: IMonitor): void {
+    if (this.store.weekPickerOpen) {
+      this.refreshSheetWeek();
     }
-    this.sheetCurrentWeek = week;
-    this.sheetSelectedWeek = week;
   }
 
-  /** 半模态里切换选中课表时，周次跟着该课表自己的状态走，而不是沿用当前激活课表。 */
   private selectSheetTable(tableId: number): void {
     this.sheetSelectedTableId = tableId;
-    if (tableId === this.store.tableId) {
-      this.sheetCurrentWeek = this.store.weekIndex;
-      this.sheetSelectedWeek = this.store.tmpWeekIndex;
-      return;
-    }
-    const cachedWeek: number | undefined = this.sheetTableWeeks.get(tableId);
-    if (cachedWeek !== undefined) {
-      this.applySheetTableWeek(tableId, cachedWeek);
-      return;
-    }
-    WeekUtil.peekWeekForTable(tableId).then((state) => {
-      this.sheetTableWeeks.set(tableId, state.week);
-      this.applySheetTableWeek(tableId, state.week);
-    }).catch((err: Error) => {
-      console.warn(`[Timetable] 读取课表周次失败: ${JSON.stringify(err)}`);
-    });
+    this.sheetSelectedWeek = tableId === this.store.tableId && this.store.tmpWeekIndex !== this.store.weekIndex ?
+      this.store.tmpWeekIndex : undefined;
+    this.sheetCurrentWeek = 0;
+    this.refreshSheetWeek();
   }
 
-  /** 确认「切换课表」半模态：应用课表与周次。 */
+  private async refreshSheetWeek(): Promise<void> {
+    const tableId = this.sheetSelectedTableId;
+    if (tableId === this.store.tableId) {
+      this.sheetCurrentWeek = this.store.weekIndex;
+      return;
+    }
+    try {
+      const state = await WeekUtil.peekWeekForTable(tableId);
+      if (tableId === this.sheetSelectedTableId) {
+        this.sheetCurrentWeek = state.week;
+      }
+    } catch (err) {
+      console.warn(`[Timetable] 读取课表周次失败: ${JSON.stringify(err)}`);
+    }
+  }
+
   private async applySheetSelection(): Promise<void> {
+    const tableId = this.sheetSelectedTableId;
+    const week = this.sheetSelectedWeek;
     this.store.weekPickerOpen = false;
-    if (this.sheetSelectedTableId > 0 && this.sheetSelectedTableId !== this.store.tableId) {
+    if (tableId !== this.store.tableId) {
       try {
-        await AppState.switchTable(this.sheetSelectedTableId);
+        await AppState.switchTable(tableId);
       } catch (err) {
         console.warn(`[Timetable] 切换课表失败: ${JSON.stringify(err)}`);
+        return;
       }
     }
-    this.changeWeek(this.sheetSelectedWeek);
+    // switchTable 已按目标课表的日期校正本周，只有手动选周才需要覆盖。
+    if (week !== undefined) {
+      this.changeWeek(week);
+    }
   }
 
   // ------------------------------------------------------------ 半模态内容
@@ -569,7 +558,7 @@ export struct TimetableView {
   private weekPickerSheetContent() {
     WeekPickerSheetContent({
       tables: this.sheetTables, selectedTableId: this.sheetSelectedTableId,
-      selectedWeek: this.sheetSelectedWeek, currentWeek: this.sheetCurrentWeek,
+      selectedWeek: this.sheetSelectedWeek ?? this.sheetCurrentWeek, currentWeek: this.sheetCurrentWeek,
       onClose: () => { this.store.weekPickerOpen = false; },
       onSelectTable: (tableId: number) => { this.selectSheetTable(tableId); },
       onSelectWeek: (week: number) => { this.sheetSelectedWeek = week; },

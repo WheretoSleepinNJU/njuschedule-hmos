@@ -145,6 +145,9 @@ export default class EntryAbility extends UIAbility {
     this.syncColorMode();
     // Ability has brought to foreground
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onForeground');
+    AppState.refreshCurrentWeek().catch((err: Error) => {
+      hilog.warn(DOMAIN, 'NjuSchedule', 'week refresh failed: %{public}s', JSON.stringify(err));
+    });
     // 回到前台时刷新桌面小组件数据（跨天、切周、改课后下一次打开即更新）。
     WidgetData.write().catch((err: Error) => {
       hilog.warn(DOMAIN, 'testTag', 'widget refresh failed: %{public}s', JSON.stringify(err));
