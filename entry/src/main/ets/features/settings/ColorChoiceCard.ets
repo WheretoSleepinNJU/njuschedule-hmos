@@ -6,11 +6,10 @@ import { PRESSED_SURFACE } from '../../common/ui/PressableSurface';
 @ComponentV2
 export struct ColorChoiceCard {
   @Local store: AppStore = AppStore.connect();
-  @Param name: string = '';
-  @Param desc: string = '';
-  @Param selected: boolean = false;
-  @Event onTap: () => void = () => {
-  };
+  @Require @Param name: string;
+  @Require @Param desc: string;
+  @Require @Param selected: boolean;
+  @Event onTap: () => void;
   @BuilderParam preview: () => void;
 
   build() {
@@ -48,7 +47,7 @@ export struct ColorChoiceCard {
 
 @ComponentV2
 export struct ThemePreview {
-  @Param hex: string = '';
+  @Require @Param hex: string;
 
   /** 色板示意：用该配色的深浅变体拼出类似「聊天气泡」的示意。 */
   build() {
@@ -72,7 +71,6 @@ export struct ThemePreview {
           .backgroundColor(this.hex)
       }
       .width('100%')
-      .alignItems(VerticalAlign.Center)
 
       Row({ space: 6 }) {
         Row()
@@ -88,7 +86,6 @@ export struct ThemePreview {
           .backgroundColor(this.hex)
       }
       .width('100%')
-      .alignItems(VerticalAlign.Center)
 
       Row()
         .width(44)
@@ -103,5 +100,4 @@ export struct ThemePreview {
     .backgroundColor(Colors.SurfaceHigh)
     .borderRadius(Radius.Md)
   }
-
 }

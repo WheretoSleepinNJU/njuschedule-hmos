@@ -106,7 +106,7 @@ export struct MoreSettingsPage {
       onTap: () => this.selectPalette(palette.id)
     }) {
       Row() {
-        ForEach(palette.colors.slice(0, 6), (color: string, index: number) => {
+        ForEach(palette.colors.slice(0, 6), (color: string) => {
           Row()
             .layoutWeight(1)
             .height(18)
@@ -114,7 +114,6 @@ export struct MoreSettingsPage {
         }, (color: string, index: number) => `${palette.id}-swatch-${index}`)
       }
       .width('100%')
-      .height(18)
       .borderRadius(Radius.Sm)
       .clip(true)
     }
