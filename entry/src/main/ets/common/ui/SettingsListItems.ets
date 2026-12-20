@@ -111,6 +111,8 @@ export struct SettingsRow {
   @Param icon: Resource | undefined = undefined;
   @Param title: string = '';
   @Param subtitle: string = '';
+  /** ArkUI TextOverflow.MARQUEE 仅在副标题超宽时单行循环滚动。 */
+  @Param subtitleOverflow: TextOverflow = TextOverflow.Ellipsis;
   @Param trailingText: string = '';
   /** 右侧箭头（跳转型页面用 true）。 */
   @Param showArrow: boolean = true;
@@ -141,7 +143,7 @@ export struct SettingsRow {
             .fontSize(FontSize.ListDetail)
             .fontColor(Colors.TextSecondary)
             .maxLines(2)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .textOverflow({ overflow: this.subtitleOverflow })
             .width('100%')
         }
       }

@@ -30,7 +30,7 @@ export class ThirdPartyLicense {
 /** 实际使用/移植的开源组件（新增依赖时同步补充）。 */
 export const THIRD_PARTY_LICENSES: ThirdPartyLicense[] = [
   new ThirdPartyLicense(
-    '南哪课表（上游 Flutter 项目）',
+    '南哪课表',
     'Apache License 2.0',
     1,
     'https://github.com/WheretoSleepinNJU/NJU-Class-Shedule-Flutter/blob/master/LICENSE',

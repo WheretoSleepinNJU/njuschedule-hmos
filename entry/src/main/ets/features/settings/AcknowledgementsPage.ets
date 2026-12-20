@@ -52,7 +52,7 @@ export struct AcknowledgementsPage {
         SettingsRow({
           icon: $r('sys.symbol.person'),
           title: '上游 Flutter 项目作者',
-          subtitle: `${DEVELOPER_UPSTREAM}：数据模型、教务导入脚本、分享码协议与讲座服务`,
+          subtitle: DEVELOPER_UPSTREAM,
           externalLink: true,
           onTap: () => {
             openUrl(this.getUIContext(), LegacyUrl.BLOG);
@@ -69,7 +69,7 @@ export struct AcknowledgementsPage {
         SettingsRow({
           icon: $r('sys.symbol.book'),
           title: '讲座数据接口',
-          subtitle: '南大讲座数据，由上游作者 idealclover 提供',
+          subtitle: `由 ${DEVELOPER_UPSTREAM} 提供`,
           externalLink: true,
           onTap: () => {
             openUrl(this.getUIContext(), LegacyUrl.BACKEND);
@@ -78,8 +78,8 @@ export struct AcknowledgementsPage {
         SettingsItemDivider()
         SettingsRow({
           icon: $r('sys.symbol.doc_text'),
-          title: '教务系统列表获取',
-          subtitle: '各校教务导入配置，由上游作者 idealclover 提供',
+          title: '教务导入配置',
+          subtitle: `由 ${DEVELOPER_UPSTREAM} 提供`,
           externalLink: true,
           onTap: () => {
             openUrl(this.getUIContext(), `${LegacyUrl.UPDATE_ROOT}/schoolList.json`);
@@ -95,8 +95,8 @@ export struct AcknowledgementsPage {
       SettingsItemGroup({ title: '开源项目' }) {
         SettingsRow({
           icon: $r('sys.symbol.calendar'),
-          title: '南哪课表（上游 Flutter 项目）',
-          subtitle: '数据模型、教务导入配置与解析脚本、分享码协议来源',
+          title: '南哪课表',
+          subtitle: '数据模型、教务导入与分享协议',
           externalLink: true,
           onTap: () => {
             openUrl(this.getUIContext(), LegacyUrl.OPEN_SOURCE);
