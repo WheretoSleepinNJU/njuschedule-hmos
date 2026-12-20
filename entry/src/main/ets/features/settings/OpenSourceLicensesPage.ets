@@ -70,6 +70,7 @@ export struct OpenSourceLicensesPage {
           SettingsRow({
             icon: $r('sys.symbol.code'),
             title: item.name,
+            subtitleOverflow: TextOverflow.MARQUEE,
             subtitle: `${item.license} · ${item.copyright}`,
             trailingText: `${item.licenseCount} 份许可`,
             externalLink: true,
