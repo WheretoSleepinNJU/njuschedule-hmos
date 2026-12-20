@@ -613,6 +613,7 @@ export struct WeekPickerSheetContent {
         // 仅平移选中底色，底板和点击区域始终由同一套 Grid 布局。
         Row()
           .width(this.cellWidth)
+          .visibility(this.selectedWeek > 0 ? Visibility.Visible : Visibility.Hidden)
           .height(TimetableMetrics.WeekOptionHeight)
           .backgroundColor(this.store.accentDisplay)
           .borderRadius(Radius.Md)

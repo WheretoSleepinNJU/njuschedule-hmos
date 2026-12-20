@@ -156,6 +156,24 @@ export class AppState {
     return AppState.store().tableId;
   }
 
+  /** 冷启动由 AppBootstrap 初始化。恢复时只补算当前课表，手动浏览的周次保持不变。 */
+  static async refreshCurrentWeek(): Promise<void> {
+    const store = AppState.store();
+    if (!store.ready) {
+      return;
+    }
+    const tableId = store.tableId;
+    const previous = store.weekIndex;
+    const state = await WeekUtil.peekWeekForTable(tableId);
+    if (store.tableId !== tableId || store.weekIndex !== previous || state.week === previous) {
+      return;
+    }
+    if (store.tmpWeekIndex === previous) {
+      store.tmpWeekIndex = state.week;
+    }
+    store.weekIndex = state.week;
+  }
+
   static async setCurrentWeek(week: number): Promise<void> {
     const store: AppStore = AppState.store();
     store.weekIndex = week;
