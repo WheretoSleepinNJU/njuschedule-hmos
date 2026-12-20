@@ -27,6 +27,13 @@ export class Radius {
   static readonly Round: number = 999;
 }
 
+// HarmonyOS 设计指南「色彩」：设置图标使用系统多彩色板，具体颜色由各条目选择。
+export class SettingsIconMetrics {
+  static readonly Size: number = 32;
+  static readonly Glyph: number = 20;
+  static readonly PlainGlyph: number = 24;
+}
+
 export class FontSize {
   static readonly Caption: number = 11;
   static readonly BodySm: number = 13;

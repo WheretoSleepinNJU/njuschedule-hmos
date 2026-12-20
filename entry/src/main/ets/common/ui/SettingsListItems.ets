@@ -3,7 +3,7 @@
  *
  * 设置页、教务导入、课程列表和课程编辑共用同一套卡片/行样式。
  */
-import { Colors, FontSize, Radius, Spacing } from '../design/Tokens';
+import { Colors, FontSize, Radius, SettingsIconMetrics, Spacing } from '../design/Tokens';
 import { AppStore } from '../../app/AppStore';
 import { PRESSED_SURFACE } from './PressableSurface';
 
@@ -38,17 +38,42 @@ export struct SettingsItemGroup {
   }
 }
 
-/** 组内分隔线：左边距 48，右边距 8。 */
+/** 组内分隔线默认与带图标条目的标题对齐。 */
 @ComponentV2
 export struct SettingsItemDivider {
-  /** 左侧起始缩进；有图标的行用 48，无图标行传 12。 */
-  @Param startMargin: number = 48;
+  @Param startMargin: number = Spacing.Sm + SettingsIconMetrics.Size + Spacing.Md;
 
   build() {
     Divider()
       .strokeWidth(1)
       .color(Colors.OutlineLight)
-      .margin({ left: this.startMargin, right: 8 })
+      .margin({ left: this.startMargin, right: Spacing.Sm })
+  }
+}
+
+@ComponentV2
+struct SettingsIcon {
+  @Require @Param icon: Resource;
+  @Param backdrop: Resource | undefined = undefined;
+  @Param muted: boolean = false;
+
+  build() {
+    if (this.backdrop !== undefined) {
+      Stack() {
+        SymbolGlyph(this.icon)
+          .fontSize(SettingsIconMetrics.Glyph)
+          .fontColor([Color.White])
+      }
+      .width(SettingsIconMetrics.Size)
+      .height(SettingsIconMetrics.Size)
+      .borderRadius(Radius.Round)
+      .backgroundColor(this.backdrop)
+    } else {
+      SymbolGlyph(this.icon)
+        .fontSize(SettingsIconMetrics.PlainGlyph)
+        .fontColor([this.muted ? $r('sys.color.icon_tertiary') : $r('sys.color.icon_secondary')])
+        .width(SettingsIconMetrics.Size)
+    }
   }
 }
 
@@ -59,6 +84,7 @@ export struct SettingsSwitchRow {
   @Local store: AppStore = AppStore.connect();
   /** 行首图标（HarmonyOS 系统图标库 sys.symbol.*）。 */
   @Param icon: Resource | undefined = undefined;
+  @Param iconBackground: Resource | undefined = undefined;
   @Param title: string = '';
   @Param subtitle: string = '';
   @Param isOn: boolean = false;
@@ -68,9 +94,7 @@ export struct SettingsSwitchRow {
   build() {
     Row({ space: Spacing.Md }) {
       if (this.icon !== undefined) {
-        SymbolGlyph(this.icon)
-          .fontSize(24)
-          .fontColor([Colors.TextSecondary])
+        SettingsIcon({ icon: this.icon, backdrop: this.iconBackground })
       }
       Column({ space: 2 }) {
         Text(this.title)
@@ -104,11 +128,13 @@ export struct SettingsSwitchRow {
   }
 }
 
-/** 设置行：跳转/信息/动作通用。图标 + 标题/说明 + 可选右侧值/箭头；danger 时标题/图标用错误色。 */
+/** 设置行：跳转/信息/动作通用。图标 + 标题/说明 + 可选右侧值/箭头。 */
 @ComponentV2
 export struct SettingsRow {
   /** 行首图标（HarmonyOS 系统图标库 sys.symbol.*）。 */
   @Param icon: Resource | undefined = undefined;
+  @Param mutedIcon: boolean = false;
+  @Param iconBackground: Resource | undefined = undefined;
   @Param title: string = '';
   @Param subtitle: string = '';
   /** ArkUI TextOverflow.MARQUEE 仅在副标题超宽时单行循环滚动。 */
@@ -118,23 +144,19 @@ export struct SettingsRow {
   @Param showArrow: boolean = true;
   /** 外部网页链接：右侧显示“打开网页”符号；应用内跳转仍显示箭头。 */
   @Param externalLink: boolean = false;
-  /** 危险操作（删除/清空）：标题与图标用错误色。 */
-  @Param danger: boolean = false;
   @Event onTap: () => void = () => {
   };
 
   build() {
     Row({ space: Spacing.Md }) {
       if (this.icon !== undefined) {
-        SymbolGlyph(this.icon)
-          .fontSize(24)
-          .fontColor([this.danger ? Colors.Error : Colors.TextSecondary])
+        SettingsIcon({ icon: this.icon, backdrop: this.iconBackground, muted: this.mutedIcon })
       }
       Column({ space: 2 }) {
         Text(this.title)
           .fontSize(FontSize.ListTitle)
           .fontWeight(FontWeight.Medium)
-          .fontColor(this.danger ? Colors.Error : Colors.TextPrimary)
+          .fontColor(Colors.TextPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')

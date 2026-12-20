@@ -155,7 +155,6 @@ export struct MoreSettingsPage {
         SettingsItemDivider({ startMargin: 12 })
 
         SettingsSwitchRow({
-          icon: $r('sys.symbol.sun_max'),
           title: '深色模式自动提亮主题色',
           isOn: this.store.autoDarkAccent,
           onToggle: (isOn: boolean) => {
@@ -377,7 +376,6 @@ export struct MoreSettingsPage {
         SettingsItemDivider({ startMargin: 12 })
 
         SettingsRow({
-          icon: $r('sys.symbol.picture'),
           title: '添加自定义图片',
           showArrow: false,
           subtitle: '从相册选择并裁剪，追加到背景列表',
@@ -386,10 +384,10 @@ export struct MoreSettingsPage {
           }
         })
 
-        SettingsItemDivider()
+        SettingsItemDivider({ startMargin: Spacing.Sm })
         BackgroundMaskSetting({ isListScrolling: this.isListScrolling })
 
-        SettingsItemDivider()
+        SettingsItemDivider({ startMargin: Spacing.Sm })
         BackgroundSwitchTiming()
       }
     }
@@ -500,7 +498,6 @@ export struct MoreSettingsPage {
 
         SettingsItemGroup() {
           SettingsRow({
-            icon: $r('sys.symbol.paintpalette'),
             title: '重置课程颜色',
             showArrow: false,
             subtitle: '在当前配色池中重新随机分配未自定义颜色的课程',

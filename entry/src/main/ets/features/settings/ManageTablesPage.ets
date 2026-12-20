@@ -30,9 +30,8 @@ import { Haptics } from '../../common/ui/Haptics';
 import { REGULAR_MATERIAL } from '../../common/ui/SystemMaterial';
 import { menuItemDividerStyle } from '../../common/ui/MenuDivider';
 
-/** 课表行高度与行内图标尺寸；拖拽阈值、分隔线缩进和卡片高度统一引用。 */
+/** 拖拽阈值和卡片高度共用课表行高。 */
 const TABLE_ROW_HEIGHT: number = 56;
-const TABLE_ROW_ICON_SIZE: number = 24;
 
 /** 拖动中的行浮起阴影 / 普通行无阴影。 */
 const DRAG_SHADOW: ShadowOptions = { radius: 16, color: '#33000000', offsetX: 0, offsetY: 4 };
@@ -71,9 +70,6 @@ struct CourseTableCard {
 
   build() {
     Row({ space: Spacing.Md }) {
-      SymbolGlyph($r('sys.symbol.calendar'))
-        .fontSize(TABLE_ROW_ICON_SIZE)
-        .fontColor([Colors.TextSecondary])
       Text(this.table.name)
         .fontSize(FontSize.ListTitle)
         .fontWeight(FontWeight.Medium)
@@ -246,19 +242,6 @@ export struct ManageTablesPage {
     const pitch: number = this.itemHeight;
     const ratio: number = pitch > 0 ? Math.min(1, Math.abs(this.dragOffsetY) / (pitch / 2)) : 0;
     return 1 - NEIGHBOR_SHRINK * ratio;
-  }
-
-  /** 大分组卡行间分隔线；行背景已拼出整卡，仅需分隔线。 */
-  private listDivider(): ListDividerOptions {
-    if (!this.hasTables() || this.tables.length <= 1) {
-      return { strokeWidth: 0, color: Colors.OutlineLight };
-    }
-    return {
-      strokeWidth: 1,
-      color: Colors.OutlineLight,
-      startMargin: Spacing.Md + TABLE_ROW_ICON_SIZE + Spacing.Md,
-      endMargin: Spacing.Md
-    };
   }
 
   /**
@@ -537,7 +520,12 @@ export struct ManageTablesPage {
           .width('100%')
           .constraintSize({ maxWidth: 800 })
           .layoutWeight(1)
-          .divider(this.listDivider())
+          .divider({
+            strokeWidth: 1,
+            color: Colors.OutlineLight,
+            startMargin: Spacing.Md,
+            endMargin: Spacing.Md
+          })
           .padding({
             top: this.hasTables() ? 0 : HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md
           })

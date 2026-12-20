@@ -34,7 +34,8 @@ export struct AcknowledgementsPage {
     ListItem() {
       SettingsItemGroup({ title: '贡献' }) {
         SettingsRow({
-          icon: $r('sys.symbol.person_2'),
+          icon: $r('sys.symbol.person_2_fill'),
+          iconBackground: $r('sys.color.multi_color_01'),
           title: '贡献者',
           subtitle: '欢迎贡献！',
           trailingText: LINK_CONTRIBUTORS === '' ? '待补充' : '',
@@ -50,7 +51,8 @@ export struct AcknowledgementsPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.person'),
+          icon: $r('sys.symbol.person_fill'),
+          iconBackground: $r('sys.color.multi_color_06'),
           title: '上游 Flutter 项目作者',
           subtitle: DEVELOPER_UPSTREAM,
           externalLink: true,
@@ -67,7 +69,8 @@ export struct AcknowledgementsPage {
     ListItem() {
       SettingsItemGroup({ title: '服务' }) {
         SettingsRow({
-          icon: $r('sys.symbol.book'),
+          icon: $r('sys.symbol.book_open_fill'),
+          iconBackground: $r('sys.color.multi_color_04'),
           title: '讲座数据接口',
           subtitle: `由 ${DEVELOPER_UPSTREAM} 提供`,
           externalLink: true,
@@ -77,7 +80,8 @@ export struct AcknowledgementsPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.doc_text'),
+          icon: $r('sys.symbol.doc_text_fill'),
+          iconBackground: $r('sys.color.multi_color_09'),
           title: '教务导入配置',
           subtitle: `由 ${DEVELOPER_UPSTREAM} 提供`,
           externalLink: true,
@@ -94,7 +98,8 @@ export struct AcknowledgementsPage {
     ListItem() {
       SettingsItemGroup({ title: '开源项目' }) {
         SettingsRow({
-          icon: $r('sys.symbol.calendar'),
+          icon: $r('sys.symbol.calendar_fill'),
+          iconBackground: $r('sys.color.multi_color_01'),
           title: '南哪课表',
           subtitle: '数据模型、教务导入与分享协议',
           externalLink: true,
@@ -104,7 +109,8 @@ export struct AcknowledgementsPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.paintpalette'),
+          icon: $r('sys.symbol.paintpalette_fill'),
+          iconBackground: $r('sys.color.multi_color_06'),
           title: 'Kazumi',
           subtitle: 'UI 组织参考',
           externalLink: true,

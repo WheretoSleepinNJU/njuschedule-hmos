@@ -32,9 +32,6 @@ export struct BackgroundMaskSetting {
   build() {
     Column() {
       Row({ space: Spacing.Md }) {
-        SymbolGlyph($r('sys.symbol.circle_lefthalf_inset_filled'))
-          .fontSize(24)
-          .fontColor([Colors.TextSecondary])
         Text('背景蒙版')
           .fontSize(FontSize.ListTitle)
           .fontWeight(FontWeight.Medium)

@@ -76,9 +76,10 @@ export struct AboutPage {
 
   /** 待补充链接行：留空时只提示，不复制空串。 */
   @Builder
-  private linkRow(title: string, url: string, icon: Resource) {
+  private linkRow(title: string, url: string, icon: Resource, background: Resource) {
     SettingsRow({
       icon: icon,
+      iconBackground: background,
       title: title,
       trailingText: url === '' ? '待补充' : '',
       showArrow: url !== '',
@@ -134,11 +135,11 @@ export struct AboutPage {
   private projectSection(): void {
     ListItem() {
       SettingsItemGroup({ title: '项目' }) {
-        this.linkRow('源代码', LINK_SOURCE_CODE, $r('sys.symbol.code'))
+        this.linkRow('源代码', LINK_SOURCE_CODE, $r('sys.symbol.code'), $r('sys.color.multi_color_01'))
         SettingsItemDivider()
-        this.linkRow('项目主页', LINK_PROJECT_HOME, $r('sys.symbol.link'))
+        this.linkRow('项目主页', LINK_PROJECT_HOME, $r('sys.symbol.link'), $r('sys.color.multi_color_06'))
         SettingsItemDivider()
-        this.linkRow('问题反馈', LINK_ISSUES, $r('sys.symbol.exclamationmark_circle'))
+        this.linkRow('问题反馈', LINK_ISSUES, $r('sys.symbol.exclamationmark_circle_fill'), $r('sys.color.multi_color_09'))
       }
     }
   }
@@ -147,10 +148,11 @@ export struct AboutPage {
   private openSourceSection(): void {
     ListItem() {
       SettingsItemGroup({ title: '开源' }) {
-        this.linkRow('贡献指南', LINK_CONTRIBUTING, $r('sys.symbol.pencil_line'))
+        this.linkRow('贡献指南', LINK_CONTRIBUTING, $r('sys.symbol.pencil_line'), $r('sys.color.multi_color_06'))
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.heart'),
+          icon: $r('sys.symbol.heart_fill'),
+          iconBackground: $r('sys.color.multi_color_09'),
           title: '致谢',
           onTap: () => {
             pushPageOnce(this.pageStack, ROUTE_ACKNOWLEDGEMENTS);
@@ -158,7 +160,8 @@ export struct AboutPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.doc_text'),
+          icon: $r('sys.symbol.doc_text_fill'),
+          iconBackground: $r('sys.color.multi_color_01'),
           title: '开源许可证',
           trailingText: 'Apache-2.0',
           externalLink: true,
@@ -168,7 +171,8 @@ export struct AboutPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.book_pages'),
+          icon: $r('sys.symbol.book_pages_fill'),
+          iconBackground: $r('sys.color.multi_color_04'),
           title: '第三方许可证',
           onTap: () => {
             pushPageOnce(this.pageStack, ROUTE_LICENSES);
@@ -183,7 +187,8 @@ export struct AboutPage {
     ListItem() {
       SettingsItemGroup({ title: '本应用' }) {
         SettingsRow({
-          icon: $r('sys.symbol.info_circle'),
+          icon: $r('sys.symbol.info_circle_fill'),
+          iconBackground: $r('sys.color.multi_color_04'),
           title: '版本',
           trailingText: `v${this.version}`,
           showArrow: false,
@@ -193,7 +198,8 @@ export struct AboutPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.person'),
+          icon: $r('sys.symbol.person_fill'),
+          iconBackground: $r('sys.color.multi_color_01'),
           title: '原项目开发者',
           subtitle: '上游 Flutter 版',
           trailingText: DEVELOPER_UPSTREAM,
@@ -205,6 +211,7 @@ export struct AboutPage {
         SettingsItemDivider()
         SettingsRow({
           icon: $r('sys.symbol.pencil_line'),
+          iconBackground: $r('sys.color.multi_color_06'),
           title: '本项目开发者',
           subtitle: 'HarmonyOS / ArkUI 版',
           trailingText: DEVELOPER_REWRITE,
@@ -215,7 +222,8 @@ export struct AboutPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.lock_shield'),
+          icon: $r('sys.symbol.lock_shield_fill'),
+          iconBackground: $r('sys.color.multi_color_04'),
           title: '隐私政策',
           subtitle: '个人信息处理规则',
           onTap: () => {

@@ -253,7 +253,8 @@ export struct SettingsView {
         Column() {
           SettingsItemGroup({ title: '课表' }) {
             SettingsRow({
-              icon: $r('sys.symbol.calendar'),
+              icon: $r('sys.symbol.calendar_fill'),
+              iconBackground: $r('sys.color.multi_color_01'),
               title: this.tableName === '' ? '当前课表' : this.tableName,
               trailingText: '课表管理',
               onTap: () => {
@@ -262,7 +263,8 @@ export struct SettingsView {
             })
             SettingsItemDivider()
             SettingsRow({
-              icon: $r('sys.symbol.calendar_badge_clock'),
+              icon: $r('sys.symbol.calendar_badge_clock_fill'),
+              iconBackground: $r('sys.color.multi_color_06'),
               title: '当前周',
               trailingText: `第 ${this.store.weekIndex} 周`,
               onTap: () => {
@@ -271,7 +273,8 @@ export struct SettingsView {
             })
             SettingsItemDivider()
             SettingsRow({
-              icon: $r('sys.symbol.share'),
+              icon: $r('sys.symbol.rectangle_and_arrowshape_turn_up_right_fill'),
+              iconBackground: $r('sys.color.multi_color_04'),
               title: '分享当前课表',
               onTap: () => {
                 this.openLevelOnePage('share');
@@ -279,7 +282,8 @@ export struct SettingsView {
             })
             SettingsItemDivider()
             SettingsRow({
-              icon: $r('sys.symbol.calendar_badge_plus'),
+              icon: $r('sys.symbol.calendar_badge_plus_fill'),
+              iconBackground: $r('sys.color.multi_color_09'),
               title: '导出到系统日历',
               onTap: () => {
                 this.openCalendarExport();
@@ -303,6 +307,7 @@ export struct SettingsView {
           SettingsItemGroup({ title: '显示' }) {
             SettingsSwitchRow({
               icon: $r('sys.symbol.calendar_badge_checkmark'),
+              iconBackground: $r('sys.color.multi_color_04'),
               title: '显示周末',
               isOn: this.store.showWeekend,
               onToggle: (isOn: boolean) => {
@@ -311,7 +316,8 @@ export struct SettingsView {
             })
             SettingsItemDivider()
             SettingsSwitchRow({
-              icon: $r('sys.symbol.clock'),
+              icon: $r('sys.symbol.clock_fill'),
+              iconBackground: $r('sys.color.multi_color_06'),
               title: '显示节次时间',
               isOn: this.store.showClassTime,
               onToggle: (isOn: boolean) => {
@@ -320,7 +326,8 @@ export struct SettingsView {
             })
             SettingsItemDivider()
             SettingsSwitchRow({
-              icon: $r('sys.symbol.timer'),
+              icon: $r('sys.symbol.stopwatch_fill'),
+              iconBackground: $r('sys.color.multi_color_01'),
               title: '显示自由时间课程',
               isOn: this.store.showFreeClass,
               onToggle: (isOn: boolean) => {
@@ -330,6 +337,7 @@ export struct SettingsView {
             SettingsItemDivider()
             SettingsSwitchRow({
               icon: $r('sys.symbol.calendar_1'),
+              iconBackground: $r('sys.color.multi_color_09'),
               title: '显示日期',
               isOn: this.store.showDate,
               onToggle: (isOn: boolean) => {
@@ -339,6 +347,7 @@ export struct SettingsView {
             SettingsItemDivider()
             SettingsRow({
               icon: $r('sys.symbol.arrow_up_and_down_square_portrait'),
+              iconBackground: $r('sys.color.multi_color_01'),
               title: '课程高度',
               trailingText: `${this.store.classHeight}`,
               onTap: () => {
@@ -370,7 +379,8 @@ export struct SettingsView {
         Column() {
           SettingsItemGroup({ title: '更多' }) {
             SettingsRow({
-              icon: $r('sys.symbol.graduationcap'),
+              icon: $r('sys.symbol.graduationcap_fill'),
+              iconBackground: $r('sys.color.multi_color_06'),
               title: '讲座',
               onTap: () => {
                 this.openLevelOnePage(ROUTE_LECTURES);
@@ -378,7 +388,8 @@ export struct SettingsView {
             })
             SettingsItemDivider()
             SettingsRow({
-              icon: $r('sys.symbol.paintbrush'),
+              icon: $r('sys.symbol.paintbrush_fill'),
+              iconBackground: $r('sys.color.multi_color_09'),
               title: '自定义外观',
               onTap: () => {
                 this.openLevelOnePage(ROUTE_MORE_SETTINGS);
@@ -386,7 +397,8 @@ export struct SettingsView {
             })
             SettingsItemDivider()
             SettingsRow({
-              icon: $r('sys.symbol.info_circle'),
+              icon: $r('sys.symbol.info_circle_fill'),
+              iconBackground: $r('sys.color.multi_color_04'),
               title: '关于',
               onTap: () => {
                 this.openLevelOnePage(ROUTE_ABOUT);
