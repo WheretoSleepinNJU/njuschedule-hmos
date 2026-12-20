@@ -1,17 +1,18 @@
 # AGENTS.md — 呢喃课表 · HarmonyOS（ArkTS 重写）
 
 > 适用范围：本仓库全部目录。面向参与本仓库的开发者与 AI Agent。
-> 项目介绍见 [README.md](README.md)，贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)，开发命令速查见 [docs/README.md](docs/README.md)。
+> 项目介绍见 [README.md](README.md)，贡献流程与 AI 辅助规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 0. 开发前必读：RTFM / STFW（强制）
+## 0. 开发前查证（T0）
 
-> 修改 bug、实现功能、改 UI/交互之前，**先查 HarmonyOS 官方文档与最佳实践**，直接采用官方推荐做法；
-> 不允许凭记忆猜 API、猜事件时序、猜组件能力，也不允许在官方已有现成机制时自己另造一套。
+修复缺陷、实现功能或调整 UI 与交互前，先查证相关 API、组件能力和事件时序。优先复用官方机制，不凭记忆猜测。
 
-1. **RTFM**：优先查 HarmonyOS 官方文档 / FAQ / 最佳实践，组件能力与事件时序以 SDK `.d.ts` 为准；
-2. **STFW**：查华为开发者联盟、社区问答与博客，优先官方来源；
-3. **先找现成实现**：官方示例、同类 HarmonyOS 工程、上游 Flutter 项目的既有行为；
-4. **记录依据**：在代码注释或提交信息中写清参考的文档/问答与结论；仍不确定时先讨论，不要猜。
+1. **先查官方文档**。通过[华为开发者知识 MCP](https://developer.huawei.com/consumer/cn/doc/start/hosknowledgemcp-0000002664603963/)（`harmonyos_developer_knowledge`）调用 `searchDocuments`，将结果中的 `parent` 组成 `names` 数组，调用 `getDocumentsById` 阅读原文。只发送公开技术问题，不上传源码、日志或签名信息。
+   MCP 不可用时，用 `devecocli docs search <关键词>` 和 `devecocli docs read "<完整文档路径>"` 查阅本地文档，或访问华为官网。
+2. **核对项目 SDK**。接口声明、适用版本和事件时序以本机 API 26 的 `.d.ts` 及其注释为准。
+3. **按需补充**。官方文档未覆盖的问题，再查官方示例、开发者联盟问答、社区博客或同类工程。涉及产品行为时对照上游。将依据和结论写入代码注释或提交信息，仍不确定时先讨论。
+
+项目级 Skills 位于 `.agents/skills/<名称>/SKILL.md`，按任务选读。通用示例须遵守本仓库的 V2、HDS 和隐私约定。
 
 ### 反面清单（本项目已踩过的坑）
 
@@ -81,9 +82,8 @@ entry/src/main/ets/
 ## 5. Git 与提交
 
 - 分支职责（详见 [docs/branch-and-build-strategy.md](docs/branch-and-build-strategy.md)）：
-  - `main`（远程 `origin/main`）**只发版**：接收 `develop` 的发布合并与 `v*` tag，不直接开发；
-  - `develop`（远程 `origin/develop`）为集成分支：功能/修复从 `develop` 拉 `feature/<topic>`，完成后合回；
-  - 开发只在 `develop` 进行，`main` 仅在发版时合并 `develop` 并推送。
+  - `main`（远程 `origin/main`）**只发版**：合并 `develop` 并推送 `main` 与 `v*` tag，不直接开发；
+  - `develop`（远程 `origin/develop`）为集成分支：功能/修复从 `develop` 拉 `feature/<topic>`，完成后合回。
 - 提交信息使用 `type: 描述`（如 `feat: 课表周视图`、`fix: 分享码多帧合并`），遵循 Conventional Commits。
 - 不提交构建产物、签名材料、密钥、设备序列号、真实课表/账号等敏感信息。
 - 推荐小步提交；一个 PR 只解决一件事。
@@ -94,4 +94,3 @@ entry/src/main/ets/
 - 隐私政策：华为 AGC 托管（本地 `docs/privacy-policy.md` 仅归档）
 - 版本记录：[CHANGELOG.md](CHANGELOG.md)
 - 完整移植调研与开发过程文档已归档，不在仓库内；如需查阅请向维护者索取。
-- 仓库级约束以本文件为准；贡献流程与 AI 辅助规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
