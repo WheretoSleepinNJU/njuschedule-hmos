@@ -251,7 +251,7 @@ export struct AboutPage {
         .padding({
           left: Spacing.Md,
           right: Spacing.Md,
-          top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md,
+          top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) + Spacing.Md,
           bottom: Spacing.Xxxl + HdsMetrics.FloatingTabBarClearance
         })
         .clip(false)

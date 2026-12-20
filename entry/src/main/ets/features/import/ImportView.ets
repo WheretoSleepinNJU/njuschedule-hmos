@@ -251,7 +251,7 @@ export struct ImportView {
           ListItem() {
             Row()
               .width('100%')
-              .height(HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) +
+              .height(HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) +
                 TITLE_SEARCH_HEIGHT + Spacing.Md)
           }
 

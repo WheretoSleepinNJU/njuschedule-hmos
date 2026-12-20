@@ -56,7 +56,7 @@ export struct PrivacyPage {
           }
           .width('100%')
           .padding({
-            top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md,
+            top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) + Spacing.Md,
             bottom: Spacing.Sm + HdsMetrics.FloatingTabBarClearance
           })
         }

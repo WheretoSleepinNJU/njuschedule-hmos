@@ -409,7 +409,7 @@ export struct SharePage {
           .padding({
             left: Spacing.Md,
             right: Spacing.Md,
-            top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md,
+            top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) + Spacing.Md,
             bottom: Spacing.Xxl + HdsMetrics.FloatingTabBarClearance
           })
         }
@@ -427,7 +427,7 @@ export struct SharePage {
         .height(1)
         .position({
           right: Spacing.Xxxl + this.store.titleButtonInsetVp,
-          top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
+          top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) - 4
         })
         .id(SHARE_MENU_ANCHOR)
         .bindMenu(this.actionsMenuOpen, this.actionMenuItems, {

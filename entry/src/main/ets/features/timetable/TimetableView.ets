@@ -235,7 +235,7 @@ export struct TimetableView {
   }
 
   private floatingBottomSpace(): number {
-    return px2vp(this.store.windowBottomInset) + HdsMetrics.FloatingTabBarClearance + Spacing.Sm;
+    return this.getUIContext().px2vp(this.store.windowBottomInset) + HdsMetrics.FloatingTabBarClearance + Spacing.Sm;
   }
 
   private gridBottomSpace(): number {
@@ -246,7 +246,7 @@ export struct TimetableView {
   /** 滚动内容顶部留白：标题栏 + 状态栏。 */
   private pageTopPadding(): number {
     // HDS 标题栏（MODAL 模式：大标题 + 副标题）覆盖在内容上，内容需让出状态栏 + 标题栏高度
-    return HdsMetrics.TitleBarHeight + HdsMetrics.TitleBarBreathing + px2vp(this.store.windowTopInset);
+    return HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset));
   }
 
   // ------------------------------------------------------------------ 几何

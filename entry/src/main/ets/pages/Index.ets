@@ -403,7 +403,7 @@ struct Index {
             .height(1)
             .position({
               right: Spacing.Xxxl + this.tabWindowInset,
-              top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 2
+              top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) - 2
             })
             .bindMenu(this.coursesMenuOpen, this.courseMenuItems, {
               placement: Placement.BottomRight,
@@ -445,7 +445,7 @@ struct Index {
       barWidth: { smallWidth: 220, mediumWidth: 300, largeWidth: 360 },
       // 对齐代码工坊：底部导航只避让系统导航条，无导航条时保留 8vp。
       barBottomMargin: this.store.windowBottomInset > 0 ?
-        px2vp(this.store.windowBottomInset) : Spacing.Sm,
+        this.getUIContext().px2vp(this.store.windowBottomInset) : Spacing.Sm,
       systemMaterialEffect: {
         materialType: hdsMaterial.MaterialType.IMMERSIVE,
         materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE

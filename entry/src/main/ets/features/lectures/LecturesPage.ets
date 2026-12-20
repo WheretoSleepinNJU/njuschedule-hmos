@@ -341,7 +341,7 @@ export struct LecturesPage {
 
   /** 标题栏 + 吸附胶囊行占用的顶部高度。 */
   private contentTopPadding(): number {
-    return HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) +
+    return HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) +
       CapsuleMetrics.BarHeight + Spacing.Sm;
   }
 

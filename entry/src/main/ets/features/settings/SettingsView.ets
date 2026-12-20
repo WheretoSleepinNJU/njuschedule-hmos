@@ -426,7 +426,7 @@ export struct SettingsView {
       .padding({
         // HdsNavigation 标题栏与内容区默认堆叠，NavBar 内容同样需要让出标题栏高度，
         // 与官方 HdsNavigation 开发实例里的 Blank(TITLE_BAR_HEIGHT_MINI) 一致。
-        top: HdsMetrics.TitleBarHeight + HdsMetrics.TitleBarBreathing + px2vp(this.store.windowTopInset),
+        top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)),
         bottom: 120
       })
       .clip(false)

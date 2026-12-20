@@ -66,7 +66,7 @@ export struct HdsSheetFrame {
 
   /** FIT_CONTENT 下的最大滚动视口：内容短时自适应，超出时内部滚动。 */
   private contentMaxHeight(): number {
-    const windowHeight: number = px2vp(this.store.windowHeight);
+    const windowHeight: number = this.getUIContext().px2vp(this.store.windowHeight);
     return Math.max(240, windowHeight * 0.78);
   }
 

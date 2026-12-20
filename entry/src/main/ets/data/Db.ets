@@ -186,12 +186,4 @@ export class Db {
       resultSet.close();
     }
   }
-
-  static async close(): Promise<void> {
-    const ready: relationalStore.RdbStore | null = Db.store;
-    if (ready !== null) {
-      await ready.close();
-      Db.store = null;
-    }
-  }
 }

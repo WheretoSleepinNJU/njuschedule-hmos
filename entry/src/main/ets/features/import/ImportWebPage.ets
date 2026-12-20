@@ -639,7 +639,7 @@ export struct ImportWebPage {
       .height('100%')
       // HdsNavDestination 的标题栏覆盖在内容上：内容区顶部让出「状态栏 + 标题栏」高度，
       // 让 Web 页从系统标题栏下方开始（Web 内部滚动无法参与标题栏模糊联动）。
-      .padding({ top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) })
+      .padding({ top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) })
       .backgroundColor(Colors.Background)
     }
     .titleBar(this.titleBarOptions())

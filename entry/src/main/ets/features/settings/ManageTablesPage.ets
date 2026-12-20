@@ -436,7 +436,7 @@ export struct ManageTablesPage {
             .padding({
               left: Spacing.Md,
               right: Spacing.Md,
-              top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md,
+              top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) + Spacing.Md,
               bottom: Spacing.Sm
             })
           }
@@ -524,7 +524,7 @@ export struct ManageTablesPage {
             endMargin: Spacing.Md
           })
           .padding({
-            top: this.hasTables() ? 0 : HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md
+            top: this.hasTables() ? 0 : HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) + Spacing.Md
           })
           .margin({ bottom: Spacing.Xxxl + HdsMetrics.FloatingTabBarClearance })
           .clip(false)
@@ -543,7 +543,7 @@ export struct ManageTablesPage {
           .width(1)
           .height(1)
           .margin({
-            top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 2,
+            top: HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) - 2,
             right: Spacing.Xxxl + this.store.titleButtonInsetVp
           })
           .bindMenu(this.addMenuOpen, this.addMenuItems, {

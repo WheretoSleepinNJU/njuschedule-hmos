@@ -21,11 +21,6 @@ export class RdbUtil {
     return resultSet.getLong(index);
   }
 
-  static isNull(resultSet: relationalStore.ResultSet, column: string): boolean {
-    const index: number = resultSet.getColumnIndex(column);
-    return index < 0 || resultSet.isColumnNull(index);
-  }
-
   /** 解析旧版写入的整数数组字符串（`"[1, 2, 3]"`，也是合法 JSON）。 */
   static parseIntArray(raw: string): number[] {
     if (raw === '') {

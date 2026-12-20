@@ -290,7 +290,7 @@ export struct CoursesView {
           ListItem() {
             Row()
               .width('100%')
-              .height(HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md)
+              .height(HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset)) + Spacing.Md)
           }
           LazyForEach(this.groupsSource, (group: CourseGroup) => {
             ListItem() {

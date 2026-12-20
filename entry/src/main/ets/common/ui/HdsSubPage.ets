@@ -13,7 +13,8 @@
  * .bindToScrollable([this.scroller])
  * ```
  *
- * 页面滚动内容顶部要预留 `HdsMetrics.contentTopInset(px2vp(store.windowTopInset))`，
+ * 按华为《像素单位》建议，用组件的 UIContext 转换窗口边距，避免全局调用的上下文歧义。
+ * 页面滚动内容顶部要预留 `HdsMetrics.contentTopInset(this.getUIContext().px2vp(this.store.windowTopInset))`，
  * 让内容从标题栏下方开始、继续滚动时进入标题栏下方产生模糊。
  */
 import { hdsMaterial, HdsNavigationMenuContentOptions, HdsNavigationTitle, HdsNavigationTitleBarOptions,

@@ -207,7 +207,7 @@ export class CourseRepository {
     const resultSet: relationalStore.ResultSet = await store.querySql(
       `SELECT MAX(${LegacySchema.COURSE_COURSE_ID}) AS max_id FROM ${LegacySchema.COURSE_TABLE}`);
     try {
-      if (resultSet.goToNextRow() && !RdbUtil.isNull(resultSet, 'max_id')) {
+      if (resultSet.goToNextRow()) {
         return RdbUtil.num(resultSet, 'max_id', -1);
       }
       return -1;
@@ -291,20 +291,6 @@ export class CourseRepository {
         return CourseRepository.fromResultSet(resultSet);
       }
       return null;
-    } finally {
-      resultSet.close();
-    }
-  }
-
-  static async count(): Promise<number> {
-    const store: relationalStore.RdbStore = await CourseRepository.store();
-    const resultSet: relationalStore.ResultSet = await store.querySql(
-      `SELECT COUNT(*) AS cnt FROM ${LegacySchema.COURSE_TABLE}`);
-    try {
-      if (resultSet.goToNextRow()) {
-        return RdbUtil.num(resultSet, 'cnt', 0);
-      }
-      return 0;
     } finally {
       resultSet.close();
     }
@@ -408,7 +394,7 @@ export class CourseRepository {
     const resultSet: relationalStore.ResultSet = await tx.querySql(
       `SELECT MAX(${LegacySchema.COURSE_COURSE_ID}) AS max_id FROM ${LegacySchema.COURSE_TABLE}`);
     try {
-      if (resultSet.goToNextRow() && !RdbUtil.isNull(resultSet, 'max_id')) {
+      if (resultSet.goToNextRow()) {
         return RdbUtil.num(resultSet, 'max_id', -1);
       }
       return -1;

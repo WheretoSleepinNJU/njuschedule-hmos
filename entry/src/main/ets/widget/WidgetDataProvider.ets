@@ -14,6 +14,7 @@ import { LegacyConstant } from '../common/Constants';
 import { Course } from '../data/models/Models';
 import { CourseColorPalettes } from '../data/CourseColorPalettes';
 import { ColorAssignment } from '../data/ColorAssignment';
+import { RdbUtil } from '../data/RdbUtil';
 import { ScheduleModel } from '../data/ScheduleModel';
 import { WidgetPreferences } from './WidgetPreferences';
 
@@ -452,16 +453,16 @@ export class WidgetDataProvider {
       while (resultSet.goToNextRow()) {
         const course: Course = new Course();
         course.tableId = tableId;
-        course.name = WidgetDataProvider.colStr(resultSet, 'name');
-        course.classroom = WidgetDataProvider.colStr(resultSet, 'classroom');
-        course.teacher = WidgetDataProvider.colStr(resultSet, 'teacher');
-        course.weeks = WidgetDataProvider.parseIntArray(WidgetDataProvider.colStr(resultSet, 'weeks'));
-        course.weekTime = WidgetDataProvider.colNum(resultSet, 'week_time');
-        course.startTime = WidgetDataProvider.colNum(resultSet, 'start_time');
-        course.timeCount = WidgetDataProvider.colNum(resultSet, 'time_count');
-        course.importType = WidgetDataProvider.colNum(resultSet, 'import_type');
-        course.courseId = WidgetDataProvider.colNum(resultSet, 'course_id');
-        course.color = WidgetDataProvider.colStr(resultSet, 'color');
+        course.name = RdbUtil.str(resultSet, 'name');
+        course.classroom = RdbUtil.str(resultSet, 'classroom');
+        course.teacher = RdbUtil.str(resultSet, 'teacher');
+        course.weeks = WidgetDataProvider.parseIntArray(RdbUtil.str(resultSet, 'weeks'));
+        course.weekTime = RdbUtil.num(resultSet, 'week_time');
+        course.startTime = RdbUtil.num(resultSet, 'start_time');
+        course.timeCount = RdbUtil.num(resultSet, 'time_count');
+        course.importType = RdbUtil.num(resultSet, 'import_type');
+        course.courseId = RdbUtil.num(resultSet, 'course_id');
+        course.color = RdbUtil.str(resultSet, 'color');
         courses.push(course);
       }
     } finally {
@@ -478,7 +479,7 @@ export class WidgetDataProvider {
       const resultSet: relationalStore.ResultSet = await rdb.query(predicates, ['name']);
       try {
         if (resultSet.goToNextRow()) {
-          const name: string = WidgetDataProvider.colStr(resultSet, 'name').trim();
+          const name: string = RdbUtil.str(resultSet, 'name').trim();
           return name === '' ? '我的课表' : name;
         }
       } finally {
@@ -503,7 +504,7 @@ export class WidgetDataProvider {
       let data: string = '';
       try {
         if (resultSet.goToNextRow()) {
-          data = WidgetDataProvider.colStr(resultSet, 'data');
+          data = RdbUtil.str(resultSet, 'data');
         }
       } finally {
         resultSet.close();
@@ -629,22 +630,6 @@ export class WidgetDataProvider {
     const pool: number[] = WidgetDataProvider.parsePool(WidgetDataProvider.toStr(await store.get('colorPool', '')));
     const seed: number = WidgetDataProvider.toInt(await store.get('colorPoolSeed', 0), 0);
     return new WidgetCourseColors(palette, pool, seed, courses);
-  }
-
-  private static colStr(resultSet: relationalStore.ResultSet, column: string): string {
-    const index: number = resultSet.getColumnIndex(column);
-    if (index < 0 || resultSet.isColumnNull(index)) {
-      return '';
-    }
-    return resultSet.getString(index);
-  }
-
-  private static colNum(resultSet: relationalStore.ResultSet, column: string): number {
-    const index: number = resultSet.getColumnIndex(column);
-    if (index < 0 || resultSet.isColumnNull(index)) {
-      return 0;
-    }
-    return resultSet.getLong(index);
   }
 
   private static parseIntArray(raw: string): number[] {
