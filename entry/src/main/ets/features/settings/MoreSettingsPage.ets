@@ -244,12 +244,13 @@ export struct MoreSettingsPage {
               SettingsItemDivider({ startMargin: 12 })
               Row({ space: Spacing.Sm }) {
                 Text('自定义配色')
-                  .fontSize(FontSize.Body)
+                  .fontSize(FontSize.ListTitle)
+                  .fontWeight(FontWeight.Medium)
                   .fontColor(Colors.TextPrimary)
                 Blank()
                 Text(this.store.themeCustomColor)
-                  .fontSize(FontSize.Caption)
-                  .fontColor(Colors.TextTertiary)
+                  .fontSize(FontSize.ListDetail)
+                  .fontColor(Colors.TextSecondary)
               }
               .width('100%')
 
@@ -494,13 +495,13 @@ export struct MoreSettingsPage {
         Column({ space: Spacing.Md }) {
           Row() {
             Text('课程配色池')
-              .fontSize(FontSize.Body)
+              .fontSize(FontSize.ListTitle)
               .fontWeight(FontWeight.Medium)
               .fontColor(Colors.TextPrimary)
             Blank()
             Text(CourseColorPalettes.get(this.selectedPaletteId).name)
-              .fontSize(FontSize.Caption)
-              .fontColor(Colors.TextTertiary)
+              .fontSize(FontSize.ListDetail)
+              .fontColor(Colors.TextSecondary)
           }
           .width('100%')
 

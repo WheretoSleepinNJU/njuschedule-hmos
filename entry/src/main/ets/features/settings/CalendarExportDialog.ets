@@ -49,11 +49,12 @@ export struct CalendarExportDialog {
       Row({ space: Spacing.Md }) {
         Column({ space: 2 }) {
           Text('课程提醒')
-            .fontSize(FontSize.Body)
+            .fontSize(FontSize.ListTitle)
+            .fontWeight(FontWeight.Medium)
             .fontColor(Colors.TextPrimary)
           Text(this.reminderEnabled ? '将在课程开始前提醒' : '不发送提醒')
-            .fontSize(FontSize.Caption)
-            .fontColor(Colors.TextTertiary)
+            .fontSize(FontSize.ListDetail)
+            .fontColor(Colors.TextSecondary)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)

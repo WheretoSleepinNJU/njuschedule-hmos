@@ -20,8 +20,9 @@ export struct SettingsItemGroup {
     Column({ space: Spacing.Sm }) {
       if (this.title !== '') {
         Text(this.title)
-          .fontSize(FontSize.BodySm)
-          .fontColor(Colors.TextTertiary)
+          .fontSize(FontSize.ListDetail)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(Colors.TextSecondary)
           .width('100%')
           .padding({ left: Spacing.Md, right: Spacing.Md })
       }
@@ -73,13 +74,14 @@ export struct SettingsSwitchRow {
       }
       Column({ space: 2 }) {
         Text(this.title)
-          .fontSize(FontSize.Body)
+          .fontSize(FontSize.ListTitle)
+          .fontWeight(FontWeight.Medium)
           .fontColor(Colors.TextPrimary)
           .width('100%')
         if (this.subtitle !== '') {
           Text(this.subtitle)
-            .fontSize(FontSize.BodySm)
-            .fontColor(Colors.TextTertiary)
+            .fontSize(FontSize.ListDetail)
+            .fontColor(Colors.TextSecondary)
             .width('100%')
         }
       }
@@ -128,15 +130,16 @@ export struct SettingsRow {
       }
       Column({ space: 2 }) {
         Text(this.title)
-          .fontSize(FontSize.Body)
+          .fontSize(FontSize.ListTitle)
+          .fontWeight(FontWeight.Medium)
           .fontColor(this.danger ? Colors.Error : Colors.TextPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         if (this.subtitle !== '') {
           Text(this.subtitle)
-            .fontSize(FontSize.BodySm)
-            .fontColor(Colors.TextTertiary)
+            .fontSize(FontSize.ListDetail)
+            .fontColor(Colors.TextSecondary)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
@@ -147,8 +150,8 @@ export struct SettingsRow {
 
       if (this.trailingText !== '') {
         Text(this.trailingText)
-          .fontSize(FontSize.BodySm)
-          .fontColor(Colors.TextTertiary)
+          .fontSize(FontSize.ListDetail)
+          .fontColor(Colors.TextSecondary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .constraintSize({ maxWidth: 160 })
