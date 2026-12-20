@@ -5,34 +5,6 @@
  * 色池色块），不是跨功能通用件。视觉全部走 design/Tokens 令牌。
  */
 import { Colors, FontSize, Radius, Spacing } from '../../common/design/Tokens';
-import { SettingsItemGroup } from '../../common/ui/SettingsListItems';
-
-/** 表单分区卡片：标题 + 说明 + 内容。 */
-@ComponentV2
-export struct FormSection {
-  @Param title: string = '';
-  @BuilderParam content: () => void;
-
-  build() {
-    Column({ space: Spacing.Sm }) {
-      Column({ space: 2 }) {
-        Text(this.title)
-          .fontSize(FontSize.BodySm)
-          .fontColor(Colors.TextTertiary)
-      }
-      .alignItems(HorizontalAlign.Start)
-      .width('100%')
-      .padding({ left: Spacing.Md, right: Spacing.Md })
-
-      SettingsItemGroup() {
-        this.content()
-      }
-    }
-    .alignItems(HorizontalAlign.Start)
-    .width('100%')
-  }
-}
-
 /** 文本框：单行输入 / 多行备注共用，V2 下用 `@Param text + @Event onTextChange` 双向同步给父组件。 */
 @ComponentV2
 export struct CourseTextField {
@@ -54,8 +26,9 @@ export struct CourseTextField {
         Row({ space: Spacing.Md }) {
           Row({ space: 2 }) {
             Text(this.label)
-              .fontSize(FontSize.Body)
-              .fontColor(Colors.TextSecondary)
+              .fontSize(FontSize.ListTitle)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(Colors.TextPrimary)
               .maxLines(1)
             if (this.required) {
               Text('*')
@@ -86,8 +59,9 @@ export struct CourseTextField {
         Row({ space: Spacing.Md }) {
           Row({ space: 2 }) {
             Text(this.label)
-              .fontSize(FontSize.Body)
-              .fontColor(Colors.TextSecondary)
+              .fontSize(FontSize.ListTitle)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(Colors.TextPrimary)
               .maxLines(1)
             if (this.required) {
               Text('*')

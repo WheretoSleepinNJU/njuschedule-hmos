@@ -31,6 +31,9 @@ export class FontSize {
   static readonly Caption: number = 11;
   static readonly BodySm: number = 13;
   static readonly Body: number = 15;
+  // HarmonyOS 7 系统设置渲染树：条目标题 16fp，分组标题、说明和状态 14fp。
+  static readonly ListTitle: number = 16;
+  static readonly ListDetail: number = 14;
   static readonly Title: number = 17;
   static readonly Headline: number = 20;
   static readonly Display: number = 24;

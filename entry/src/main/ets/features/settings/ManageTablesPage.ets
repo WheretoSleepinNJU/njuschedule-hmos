@@ -75,7 +75,8 @@ struct CourseTableCard {
         .fontSize(TABLE_ROW_ICON_SIZE)
         .fontColor([Colors.TextSecondary])
       Text(this.table.name)
-        .fontSize(FontSize.Body)
+        .fontSize(FontSize.ListTitle)
+        .fontWeight(FontWeight.Medium)
         .fontColor(Colors.TextPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -83,8 +84,8 @@ struct CourseTableCard {
 
       Row({ space: Spacing.Xs }) {
         Text(this.isCurrent ? '当前使用' : '点击展开')
-          .fontSize(FontSize.BodySm)
-          .fontColor(Colors.TextTertiary)
+          .fontSize(FontSize.ListDetail)
+          .fontColor(Colors.TextSecondary)
         SymbolGlyph($r('sys.symbol.arrowtriangle_down_fill'))
           .fontSize(FontSize.Body)
           .fontColor([Colors.TextTertiary])
@@ -442,12 +443,13 @@ export struct ManageTablesPage {
           if (this.hasTables()) {
             Row({ space: Spacing.Sm }) {
               Text('全部课表')
-                .fontSize(FontSize.BodySm)
-                .fontColor(Colors.TextTertiary)
+                .fontSize(FontSize.ListDetail)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(Colors.TextSecondary)
               Blank()
               Text('长按拖动排序')
-                .fontSize(FontSize.Caption)
-                .fontColor(Colors.TextTertiary)
+                .fontSize(FontSize.ListDetail)
+                .fontColor(Colors.TextSecondary)
             }
             .width('100%')
             .constraintSize({ maxWidth: 800 })

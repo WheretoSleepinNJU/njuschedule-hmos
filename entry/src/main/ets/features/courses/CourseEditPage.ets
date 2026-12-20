@@ -42,8 +42,8 @@ import { hdsSubPageBackPressed, hdsSubPageTitleBar } from '../../common/ui/HdsSu
 import { EmptyState } from '../../common/ui/EmptyState';
 import { CourseFormat } from './CourseFormat';
 import { AppStore } from '../../app/AppStore';
-import { CourseTextField, FormSection } from './CourseFormParts';
-import { SettingsItemDivider, SettingsRow, SettingsSwitchRow } from '../../common/ui/SettingsListItems';
+import { CourseTextField } from './CourseFormParts';
+import { SettingsItemDivider, SettingsItemGroup, SettingsRow, SettingsSwitchRow } from '../../common/ui/SettingsListItems';
 import { applyTextPickerAccent } from '../../common/ui/TextPickerStyle';
 import { CourseMeetingDraft } from './CourseMeetingDraft';
 
@@ -206,11 +206,12 @@ struct CourseMeetingCard {
     Row({ space: Spacing.Sm }) {
       Column({ space: 2 }) {
         Text(`时段 ${this.draft.order + 1}`)
-          .fontSize(FontSize.Body)
+          .fontSize(FontSize.ListTitle)
+          .fontWeight(FontWeight.Medium)
           .fontColor(Colors.TextPrimary)
         Text(this.draft.timeSummary())
-          .fontSize(FontSize.BodySm)
-          .fontColor(Colors.TextTertiary)
+          .fontSize(FontSize.ListDetail)
+          .fontColor(Colors.TextSecondary)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
@@ -255,8 +256,9 @@ struct CourseMeetingCard {
   @Builder
   private weekEditor() {
     Text('周次')
-      .fontSize(FontSize.Body)
-      .fontColor(Colors.TextSecondary)
+      .fontSize(FontSize.ListTitle)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(Colors.TextPrimary)
       .width('100%')
       .padding({ left: Spacing.Md, right: Spacing.Md, top: Spacing.Md })
 
@@ -916,7 +918,7 @@ export struct CourseEditPage {
 
   @Builder
   private basicSection() {
-    FormSection({
+    SettingsItemGroup({
       title: '基本信息'
     }) {
       Column() {
@@ -949,8 +951,9 @@ export struct CourseEditPage {
   private meetingsHeader() {
     Row({ space: Spacing.Sm }) {
       Text('课程时段')
-        .fontSize(FontSize.BodySm)
-        .fontColor(Colors.TextTertiary)
+        .fontSize(FontSize.ListDetail)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(Colors.TextSecondary)
       Blank()
       Button('添加时段')
         .buttonStyle(ButtonStyleMode.TEXTUAL)
@@ -968,7 +971,7 @@ export struct CourseEditPage {
 
   @Builder
   private colorSection() {
-    FormSection({
+    SettingsItemGroup({
       title: '颜色'
     }) {
       Column({ space: Spacing.Md }) {
@@ -1012,7 +1015,7 @@ export struct CourseEditPage {
 
   @Builder
   private extraSection() {
-    FormSection({
+    SettingsItemGroup({
       title: '其他信息'
     }) {
       Column() {
