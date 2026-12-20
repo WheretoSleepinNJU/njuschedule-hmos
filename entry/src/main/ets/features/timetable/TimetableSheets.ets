@@ -491,44 +491,33 @@ export struct CourseListSheetContent {
 }
 
 const WEEK_COLUMNS: number = 5;
+const WEEK_TEMPLATE: string = '1fr '.repeat(WEEK_COLUMNS).trim();
+const WEEK_OPTIONS: number[] = [];
+for (let week = 1; week <= LegacyConfig.MAX_WEEKS; week++) {
+  WEEK_OPTIONS.push(week);
+}
 const WEEK_ROWS: number = Math.ceil(LegacyConfig.MAX_WEEKS / WEEK_COLUMNS);
 
 /** 底部半模态：切换课表 + 课程周数（HDS 半模态标题栏）。 */
 @ComponentV2
 export struct WeekPickerSheetContent {
   @Local store: AppStore = AppStore.connect();
-  @Param tables: CourseTable[] = [];
-  @Param selectedTableId: number = 0;
-  @Param selectedWeek: number = 1;
-  /** 当前选中课表自己的「本周」周次。 */
-  @Param currentWeek: number = 1;
-  @Event onClose: () => void = () => {
-  };
-  @Event onSelectTable: (tableId: number) => void = () => {
-  };
-  @Event onSelectWeek: (week: number) => void = () => {
-  };
-  @Event onOpenTables: () => void = () => {
-  };
-  @Event onConfirm: () => void = () => {
-  };
-
-  private readonly weeks: number[] = this.weekOptions();
-
-  private weekOptions(): number[] {
-    const options: number[] = [];
-    for (let i = 1; i <= LegacyConfig.MAX_WEEKS; i++) {
-      options.push(i);
-    }
-    return options;
-  }
-
   @Local private cellWidth: number = 0;
+  @Require @Param tables: CourseTable[];
+  @Require @Param selectedTableId: number;
+  @Require @Param selectedWeek: number;
+  /** 当前选中课表自己的「本周」周次。 */
+  @Require @Param currentWeek: number;
+  @Event onClose: () => void;
+  @Event onSelectTable: (tableId: number) => void;
+  @Event onSelectWeek: (week: number) => void;
+  @Event onOpenTables: () => void;
+  @Event onConfirm: () => void;
 
   @Builder
   private weekGrid(labels: boolean) {
     Grid() {
-      ForEach(this.weeks, (week: number) => {
+      ForEach(WEEK_OPTIONS, (week: number) => {
         GridItem() {
           if (labels) {
             Text(week === this.currentWeek ? '本周' : `${week}`)
@@ -552,7 +541,7 @@ export struct WeekPickerSheetContent {
         }
       }, (week: number) => `sheet-week-${week}`)
     }
-    .columnsTemplate('1fr 1fr 1fr 1fr 1fr')
+    .columnsTemplate(WEEK_TEMPLATE)
     .columnsGap(Spacing.Md)
     .rowsGap(Spacing.Md)
     .width('100%')
