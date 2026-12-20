@@ -34,7 +34,8 @@ export struct AcknowledgementsPage {
     ListItem() {
       SettingsItemGroup({ title: '贡献' }) {
         SettingsRow({
-          icon: $r('sys.symbol.person_2'),
+          icon: $r('sys.symbol.person_2_fill'),
+          iconBackground: $r('sys.color.multi_color_01'),
           title: '贡献者',
           subtitle: '欢迎贡献！',
           trailingText: LINK_CONTRIBUTORS === '' ? '待补充' : '',
@@ -50,9 +51,10 @@ export struct AcknowledgementsPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.person'),
+          icon: $r('sys.symbol.person_fill'),
+          iconBackground: $r('sys.color.multi_color_06'),
           title: '上游 Flutter 项目作者',
-          subtitle: `${DEVELOPER_UPSTREAM}：数据模型、教务导入脚本、分享码协议与讲座服务`,
+          subtitle: DEVELOPER_UPSTREAM,
           externalLink: true,
           onTap: () => {
             openUrl(this.getUIContext(), LegacyUrl.BLOG);
@@ -67,9 +69,10 @@ export struct AcknowledgementsPage {
     ListItem() {
       SettingsItemGroup({ title: '服务' }) {
         SettingsRow({
-          icon: $r('sys.symbol.book'),
+          icon: $r('sys.symbol.book_open_fill'),
+          iconBackground: $r('sys.color.multi_color_04'),
           title: '讲座数据接口',
-          subtitle: '南大讲座数据，由上游作者 idealclover 提供',
+          subtitle: `由 ${DEVELOPER_UPSTREAM} 提供`,
           externalLink: true,
           onTap: () => {
             openUrl(this.getUIContext(), LegacyUrl.BACKEND);
@@ -77,9 +80,10 @@ export struct AcknowledgementsPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.doc_text'),
-          title: '教务系统列表获取',
-          subtitle: '各校教务导入配置，由上游作者 idealclover 提供',
+          icon: $r('sys.symbol.doc_text_fill'),
+          iconBackground: $r('sys.color.multi_color_09'),
+          title: '教务导入配置',
+          subtitle: `由 ${DEVELOPER_UPSTREAM} 提供`,
           externalLink: true,
           onTap: () => {
             openUrl(this.getUIContext(), `${LegacyUrl.UPDATE_ROOT}/schoolList.json`);
@@ -94,9 +98,10 @@ export struct AcknowledgementsPage {
     ListItem() {
       SettingsItemGroup({ title: '开源项目' }) {
         SettingsRow({
-          icon: $r('sys.symbol.calendar'),
-          title: '南哪课表（上游 Flutter 项目）',
-          subtitle: '数据模型、教务导入配置与解析脚本、分享码协议来源',
+          icon: $r('sys.symbol.calendar_fill'),
+          iconBackground: $r('sys.color.multi_color_01'),
+          title: '南哪课表',
+          subtitle: '数据模型、教务导入与分享协议',
           externalLink: true,
           onTap: () => {
             openUrl(this.getUIContext(), LegacyUrl.OPEN_SOURCE);
@@ -104,7 +109,8 @@ export struct AcknowledgementsPage {
         })
         SettingsItemDivider()
         SettingsRow({
-          icon: $r('sys.symbol.paintpalette'),
+          icon: $r('sys.symbol.paintpalette_fill'),
+          iconBackground: $r('sys.color.multi_color_06'),
           title: 'Kazumi',
           subtitle: 'UI 组织参考',
           externalLink: true,

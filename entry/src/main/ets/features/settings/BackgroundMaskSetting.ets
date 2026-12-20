@@ -32,11 +32,9 @@ export struct BackgroundMaskSetting {
   build() {
     Column() {
       Row({ space: Spacing.Md }) {
-        SymbolGlyph($r('sys.symbol.circle_lefthalf_inset_filled'))
-          .fontSize(24)
-          .fontColor([Colors.TextSecondary])
         Text('背景蒙版')
-          .fontSize(FontSize.Body)
+          .fontSize(FontSize.ListTitle)
+          .fontWeight(FontWeight.Medium)
           .fontColor(Colors.TextPrimary)
           .layoutWeight(1)
         if (this.store.backgroundMaskOpacity !== DEFAULT_MASK_OPACITY) {
@@ -51,7 +49,7 @@ export struct BackgroundMaskSetting {
             })
         }
         Text(`${this.store.backgroundMaskOpacity}%`)
-          .fontSize(FontSize.BodySm)
+          .fontSize(FontSize.ListDetail)
           .fontColor(Colors.TextSecondary)
       }
       .width('100%')

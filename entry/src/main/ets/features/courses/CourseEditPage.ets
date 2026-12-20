@@ -42,8 +42,8 @@ import { hdsSubPageBackPressed, hdsSubPageTitleBar } from '../../common/ui/HdsSu
 import { EmptyState } from '../../common/ui/EmptyState';
 import { CourseFormat } from './CourseFormat';
 import { AppStore } from '../../app/AppStore';
-import { CourseTextField, FormSection } from './CourseFormParts';
-import { SettingsItemDivider, SettingsRow, SettingsSwitchRow } from '../../common/ui/SettingsListItems';
+import { CourseTextField } from './CourseFormParts';
+import { SettingsItemDivider, SettingsItemGroup, SettingsRow, SettingsSwitchRow } from '../../common/ui/SettingsListItems';
 import { applyTextPickerAccent } from '../../common/ui/TextPickerStyle';
 import { CourseMeetingDraft } from './CourseMeetingDraft';
 
@@ -206,11 +206,12 @@ struct CourseMeetingCard {
     Row({ space: Spacing.Sm }) {
       Column({ space: 2 }) {
         Text(`时段 ${this.draft.order + 1}`)
-          .fontSize(FontSize.Body)
+          .fontSize(FontSize.ListTitle)
+          .fontWeight(FontWeight.Medium)
           .fontColor(Colors.TextPrimary)
         Text(this.draft.timeSummary())
-          .fontSize(FontSize.BodySm)
-          .fontColor(Colors.TextTertiary)
+          .fontSize(FontSize.ListDetail)
+          .fontColor(Colors.TextSecondary)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
@@ -255,8 +256,9 @@ struct CourseMeetingCard {
   @Builder
   private weekEditor() {
     Text('周次')
-      .fontSize(FontSize.Body)
-      .fontColor(Colors.TextSecondary)
+      .fontSize(FontSize.ListTitle)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(Colors.TextPrimary)
       .width('100%')
       .padding({ left: Spacing.Md, right: Spacing.Md, top: Spacing.Md })
 
@@ -608,18 +610,15 @@ export struct CourseEditPage {
     this.syncMeetingOrder();
   }
 
-  private removeMeetingDraft(target: CourseMeetingDraft): void {
+  private confirmRemoveMeeting(target: CourseMeetingDraft): void {
     if (this.saving || this.meetings.length <= 1) {
       return;
     }
-    const next: CourseMeetingDraft[] = [];
-    for (let i = 0; i < this.meetings.length; i++) {
-      if (this.meetings[i].key !== target.key) {
-        next.push(this.meetings[i]);
-      }
-    }
-    this.meetings = next;
-    this.syncMeetingOrder();
+    Feedback.confirmDanger(this.getUIContext(), '删除时段',
+      `确定删除时段 ${target.order + 1}（${target.timeSummary()}）吗？`, '删除', () => {
+        this.meetings = this.meetings.filter((draft: CourseMeetingDraft) => draft.key !== target.key);
+        this.syncMeetingOrder();
+      });
   }
 
   /** 列表变化后重排序号 / 删除入口可见性（卡片通过 @Trace 字段自动刷新）。 */
@@ -916,7 +915,7 @@ export struct CourseEditPage {
 
   @Builder
   private basicSection() {
-    FormSection({
+    SettingsItemGroup({
       title: '基本信息'
     }) {
       Column() {
@@ -949,8 +948,9 @@ export struct CourseEditPage {
   private meetingsHeader() {
     Row({ space: Spacing.Sm }) {
       Text('课程时段')
-        .fontSize(FontSize.BodySm)
-        .fontColor(Colors.TextTertiary)
+        .fontSize(FontSize.ListDetail)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(Colors.TextSecondary)
       Blank()
       Button('添加时段')
         .buttonStyle(ButtonStyleMode.TEXTUAL)
@@ -968,7 +968,7 @@ export struct CourseEditPage {
 
   @Builder
   private colorSection() {
-    FormSection({
+    SettingsItemGroup({
       title: '颜色'
     }) {
       Column({ space: Spacing.Md }) {
@@ -1012,7 +1012,7 @@ export struct CourseEditPage {
 
   @Builder
   private extraSection() {
-    FormSection({
+    SettingsItemGroup({
       title: '其他信息'
     }) {
       Column() {
@@ -1070,7 +1070,7 @@ export struct CourseEditPage {
           CourseMeetingCard({
             draft: draft,
             onRemove: (): void => {
-              this.removeMeetingDraft(draft);
+              this.confirmRemoveMeeting(draft);
             }
           })
         }

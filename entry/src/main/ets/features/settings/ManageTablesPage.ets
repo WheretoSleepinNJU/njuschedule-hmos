@@ -30,9 +30,8 @@ import { Haptics } from '../../common/ui/Haptics';
 import { REGULAR_MATERIAL } from '../../common/ui/SystemMaterial';
 import { menuItemDividerStyle } from '../../common/ui/MenuDivider';
 
-/** 课表行高度与行内图标尺寸；拖拽阈值、分隔线缩进和卡片高度统一引用。 */
+/** 拖拽阈值和卡片高度共用课表行高。 */
 const TABLE_ROW_HEIGHT: number = 56;
-const TABLE_ROW_ICON_SIZE: number = 24;
 
 /** 拖动中的行浮起阴影 / 普通行无阴影。 */
 const DRAG_SHADOW: ShadowOptions = { radius: 16, color: '#33000000', offsetX: 0, offsetY: 4 };
@@ -71,11 +70,9 @@ struct CourseTableCard {
 
   build() {
     Row({ space: Spacing.Md }) {
-      SymbolGlyph($r('sys.symbol.calendar'))
-        .fontSize(TABLE_ROW_ICON_SIZE)
-        .fontColor([Colors.TextSecondary])
       Text(this.table.name)
-        .fontSize(FontSize.Body)
+        .fontSize(FontSize.ListTitle)
+        .fontWeight(FontWeight.Medium)
         .fontColor(Colors.TextPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -83,8 +80,8 @@ struct CourseTableCard {
 
       Row({ space: Spacing.Xs }) {
         Text(this.isCurrent ? '当前使用' : '点击展开')
-          .fontSize(FontSize.BodySm)
-          .fontColor(Colors.TextTertiary)
+          .fontSize(FontSize.ListDetail)
+          .fontColor(Colors.TextSecondary)
         SymbolGlyph($r('sys.symbol.arrowtriangle_down_fill'))
           .fontSize(FontSize.Body)
           .fontColor([Colors.TextTertiary])
@@ -247,19 +244,6 @@ export struct ManageTablesPage {
     return 1 - NEIGHBOR_SHRINK * ratio;
   }
 
-  /** 大分组卡行间分隔线；行背景已拼出整卡，仅需分隔线。 */
-  private listDivider(): ListDividerOptions {
-    if (!this.hasTables() || this.tables.length <= 1) {
-      return { strokeWidth: 0, color: Colors.OutlineLight };
-    }
-    return {
-      strokeWidth: 1,
-      color: Colors.OutlineLight,
-      startMargin: Spacing.Md + TABLE_ROW_ICON_SIZE + Spacing.Md,
-      endMargin: Spacing.Md
-    };
-  }
-
   /**
    * 行背景拼出大分组卡：首行上圆角、末行下圆角，中间行直角；
    * 拖动中的行四角都圆，作为浮起卡片。
@@ -312,25 +296,22 @@ export struct ManageTablesPage {
   }
 
   /** 标题栏「+」菜单：教务导入（与课程页共用 import 入口）/ 新建课表。 */
-  private addMenuItems(): MenuElement[] {
-    return [
-      {
-        value: '教务导入',
-        icon: $r('sys.symbol.book_pages'),
-        action: () => {
+  @Builder
+  private addMenuItems(): void {
+    Menu() {
+      MenuItem({ content: '教务导入' })
+        .onClick(() => {
           this.addMenuOpen = false;
           ShellRouter.push(this.pageStack, 'import', null);
-        }
-      },
-      {
-        value: '添加课表',
-        icon: $r('sys.symbol.plus'),
-        action: () => {
+        })
+      MenuItem({ content: '添加课表' })
+        .onClick(() => {
           this.addMenuOpen = false;
           this.openCreateDialog();
-        }
-      }
-    ];
+        })
+    }
+    .font({ weight: FontWeight.Medium })
+    .menuItemDivider(menuItemDividerStyle())
   }
 
   private openRenameDialog(table: CourseTable): void {
@@ -442,12 +423,13 @@ export struct ManageTablesPage {
           if (this.hasTables()) {
             Row({ space: Spacing.Sm }) {
               Text('全部课表')
-                .fontSize(FontSize.BodySm)
-                .fontColor(Colors.TextTertiary)
+                .fontSize(FontSize.ListDetail)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(Colors.TextSecondary)
               Blank()
               Text('长按拖动排序')
-                .fontSize(FontSize.Caption)
-                .fontColor(Colors.TextTertiary)
+                .fontSize(FontSize.ListDetail)
+                .fontColor(Colors.TextSecondary)
             }
             .width('100%')
             .constraintSize({ maxWidth: 800 })
@@ -535,7 +517,12 @@ export struct ManageTablesPage {
           .width('100%')
           .constraintSize({ maxWidth: 800 })
           .layoutWeight(1)
-          .divider(this.listDivider())
+          .divider({
+            strokeWidth: 1,
+            color: Colors.OutlineLight,
+            startMargin: Spacing.Md,
+            endMargin: Spacing.Md
+          })
           .padding({
             top: this.hasTables() ? 0 : HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md
           })
@@ -559,7 +546,7 @@ export struct ManageTablesPage {
             top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 2,
             right: 32
           })
-          .bindMenu(this.addMenuOpen, this.addMenuItems(), {
+          .bindMenu(this.addMenuOpen, this.addMenuItems, {
             placement: Placement.BottomRight,
             systemMaterial: REGULAR_MATERIAL,
             onDisappear: () => {

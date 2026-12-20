@@ -18,6 +18,7 @@ import { Colors, FontSize, HdsMetrics, Radius, Spacing } from '../../common/desi
 import { SettingsItemGroup } from '../../common/ui/SettingsListItems';
 import { Feedback } from '../../common/ui/Feedback';
 import { REGULAR_MATERIAL } from '../../common/ui/SystemMaterial';
+import { menuItemDividerStyle } from '../../common/ui/MenuDivider';
 import { AppStore } from '../../app/AppStore';
 import { AppState } from '../../app/AppState';
 import { hdsSubPageBackPressed, hdsSubPageTitleBar } from '../../common/ui/HdsSubPage';
@@ -265,44 +266,35 @@ export struct SharePage {
     }
   }
 
-  private actionMenuItems(): MenuElement[] {
-    return [
-      {
-        value: '扫一扫',
-        icon: $r('sys.symbol.line_viewfinder'),
-        action: () => {
+  @Builder
+  private actionMenuItems(): void {
+    Menu() {
+      MenuItem({ content: '扫一扫' })
+        .onClick(() => {
           this.actionsMenuOpen = false;
           this.startScan();
-        }
-      },
-      {
-        value: '复制分享码',
-        icon: $r('sys.symbol.text_clipboard'),
-        enabled: !this.loading && this.stats.code !== '',
-        action: () => {
+        })
+      MenuItem({ content: '复制分享码' })
+        .enabled(!this.loading && this.stats.code !== '')
+        .onClick(() => {
           this.actionsMenuOpen = false;
           this.copyCode();
-        }
-      },
-      {
-        value: '导出为 ICS 文件',
-        icon: $r('sys.symbol.calendar'),
-        enabled: !this.loading && this.table.id > 0 && !this.exportingIcs,
-        action: () => {
+        })
+      MenuItem({ content: '导出为 ICS 文件' })
+        .enabled(!this.loading && this.table.id > 0 && !this.exportingIcs)
+        .onClick(() => {
           this.actionsMenuOpen = false;
           this.exportIcs();
-        }
-      },
-      {
-        value: '重新生成',
-        icon: $r('sys.symbol.arrow_clockwise'),
-        enabled: !this.loading,
-        action: () => {
+        })
+      MenuItem({ content: '重新生成' })
+        .enabled(!this.loading)
+        .onClick(() => {
           this.actionsMenuOpen = false;
           this.load();
-        }
-      }
-    ];
+        })
+    }
+    .font({ weight: FontWeight.Medium })
+    .menuItemDivider(menuItemDividerStyle())
   }
 
   // ArkUI Button：NORMAL 使用系统普通按钮底色，Capsule 随控件高度调整圆角。
@@ -428,17 +420,17 @@ export struct SharePage {
         .width('100%')
         .height('100%')
 
-        // 标题栏四点菜单的锚点：透明零尺寸，菜单从右上角展开。
+        // 菜单锚点跟随分享页右边缘。
         Stack() {
         }
         .width(1)
         .height(1)
         .position({
-          x: Math.max(0, this.getUIContext().px2vp(this.store.windowWidth) - 32),
-          y: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
+          right: Spacing.Xxxl,
+          top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 4
         })
         .id(SHARE_MENU_ANCHOR)
-        .bindMenu(this.actionsMenuOpen, this.actionMenuItems(), {
+        .bindMenu(this.actionsMenuOpen, this.actionMenuItems, {
           placement: Placement.BottomRight,
           systemMaterial: REGULAR_MATERIAL,
           onDisappear: () => {

@@ -17,7 +17,7 @@ import { openUrl } from '../../common/ui/OpenLink';
 import { SettingsItemDivider, SettingsItemGroup, SettingsRow } from '../../common/ui/SettingsListItems';
 import { THIRD_PARTY_LICENSES, ThirdPartyLicense } from './ThirdPartyLicenseData';
 
-const FALLBACK_VERSION: string = '0.3.4';
+const FALLBACK_VERSION: string = '0.3.5';
 
 
 @ComponentV2
@@ -65,11 +65,11 @@ export struct OpenSourceLicensesPage {
       SettingsItemGroup({ title: '开源组件' }) {
         ForEach(THIRD_PARTY_LICENSES, (item: ThirdPartyLicense, index: number) => {
           if (index > 0) {
-            SettingsItemDivider()
+            SettingsItemDivider({ startMargin: Spacing.Sm })
           }
           SettingsRow({
-            icon: $r('sys.symbol.code'),
             title: item.name,
+            subtitleOverflow: TextOverflow.MARQUEE,
             subtitle: `${item.license} · ${item.copyright}`,
             trailingText: `${item.licenseCount} 份许可`,
             externalLink: true,

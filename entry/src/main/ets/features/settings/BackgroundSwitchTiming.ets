@@ -98,11 +98,9 @@ export struct BackgroundSwitchTiming {
   build() {
     Column() {
       Row({ space: Spacing.Md }) {
-        SymbolGlyph($r('sys.symbol.clock'))
-          .fontSize(24)
-          .fontColor([Colors.TextSecondary])
         Text('切换时机')
-          .fontSize(FontSize.Body)
+          .fontSize(FontSize.ListTitle)
+          .fontWeight(FontWeight.Medium)
           .fontColor(Colors.TextPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -110,7 +108,7 @@ export struct BackgroundSwitchTiming {
 
         Row() {
           Text(SWITCH_MODE_LABELS[this.switchModeIndex])
-            .fontSize(FontSize.BodySm)
+            .fontSize(FontSize.ListDetail)
             .fontColor(Colors.TextSecondary)
             .margin({ right: Spacing.Sm })
           SymbolGlyph($r('sys.symbol.arrowtriangle_down_fill'))
@@ -126,9 +124,8 @@ export struct BackgroundSwitchTiming {
 
       if (this.switchModeIndex === 1) {
         Column() {
-          SettingsItemDivider()
+          SettingsItemDivider({ startMargin: Spacing.Sm })
           SettingsRow({
-            icon: $r('sys.symbol.calendar_badge_clock'),
             title: '切换间隔',
             trailingText: `${this.switchDays} 天`,
             onTap: () => {

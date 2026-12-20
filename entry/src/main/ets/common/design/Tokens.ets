@@ -27,10 +27,20 @@ export class Radius {
   static readonly Round: number = 999;
 }
 
+// HarmonyOS 设计指南「色彩」：设置图标使用系统多彩色板，具体颜色由各条目选择。
+export class SettingsIconMetrics {
+  static readonly Size: number = 32;
+  static readonly Glyph: number = 20;
+  static readonly PlainGlyph: number = 24;
+}
+
 export class FontSize {
   static readonly Caption: number = 11;
   static readonly BodySm: number = 13;
   static readonly Body: number = 15;
+  // HarmonyOS 7 系统设置渲染树：条目标题 16fp，分组标题、说明和状态 14fp。
+  static readonly ListTitle: number = 16;
+  static readonly ListDetail: number = 14;
   static readonly Title: number = 17;
   static readonly Headline: number = 20;
   static readonly Display: number = 24;
@@ -90,6 +100,7 @@ export class Colors {
 
 /** 课表网格的几何常量（旧版 `classHeight` 默认 50，可在设置里调整）。 */
 export class TimetableMetrics {
+  static readonly WeekOptionHeight: number = 44;
   static readonly FloatingSize: number = 56;
   static readonly FloatingBadge: number = 18;
   static readonly HeaderHeight: number = 56;

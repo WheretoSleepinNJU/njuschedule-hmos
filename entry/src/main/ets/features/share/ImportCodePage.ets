@@ -10,7 +10,8 @@ import { common } from '@kit.AbilityKit';
 import { scanBarcode, scanCore } from '@kit.ScanKit';
 import { AppState } from '../../app/AppState';
 import {} from '../../app/AppPreferences';
-import { Colors, FontSize, HdsMetrics, Radius, Spacing } from '../../common/design/Tokens';
+import { Colors, FontSize, HdsMetrics, Spacing } from '../../common/design/Tokens';
+import { SettingsItemGroup } from '../../common/ui/SettingsListItems';
 import { Feedback } from '../../common/ui/Feedback';
 import { AppStore } from '../../app/AppStore';
 import { hdsSubPageBackPressed, hdsSubPageTitleBar } from '../../common/ui/HdsSubPage';
@@ -217,24 +218,21 @@ export struct ImportCodePage {
       Scroll(this.subScroller) {
         Column({ space: Spacing.Lg }) {
           Column({ space: Spacing.Sm }) {
-            Text('分享码')
-              .fontSize(FontSize.BodySm)
-              .fontColor(Colors.TextSecondary)
-              .width('100%')
-            TextArea({ text: this.codeInput, placeholder: '粘贴 ncs://qr/v2/... 分享码' })
-              .width('100%')
-              .height(160)
-              .fontSize(FontSize.BodySm)
-              .backgroundColor(Colors.Surface)
-              .borderRadius(Radius.Md)
-              .border({ width: 1, color: Colors.Outline })
-              .onChange((value: string) => {
-                this.codeInput = value;
-              })
+            SettingsItemGroup({ title: '分享码' }) {
+              TextArea({ text: this.codeInput, placeholder: '粘贴 ncs://qr/v2/... 分享码' })
+                .width('100%')
+                .height(160)
+                .fontSize(FontSize.BodySm)
+                .backgroundColor(Color.Transparent)
+                .onChange((value: string) => {
+                  this.codeInput = value;
+                })
+            }
             Text('提示：右上角可扫码导入。')
               .fontSize(FontSize.Caption)
               .fontColor(Colors.TextTertiary)
               .width('100%')
+              .padding({ left: Spacing.Md, right: Spacing.Md })
           }
 
           if (this.errorText !== '') {
@@ -259,8 +257,8 @@ export struct ImportCodePage {
         }
         .width('100%')
         .padding({
-          left: Spacing.Lg,
-          right: Spacing.Lg,
+          left: Spacing.Md,
+          right: Spacing.Md,
           top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) + Spacing.Md,
           bottom: Spacing.Xxl
         })

@@ -144,9 +144,10 @@ export struct ImportView {
     ListItem() {
       SettingsItemGroup({ title: '快速开始' }) {
         SettingsRow({
-          icon: $r('sys.symbol.book_pages'),
+          icon: $r('sys.symbol.book_pages_fill'),
+          iconBackground: $r('sys.color.multi_color_01'),
           title: '没有教务账号？先用示例课表看看',
-          subtitle: '创建一张 Demo 课表，立刻体验周视图与课程块',
+          subtitle: '创建 Demo 课表，预览周视图',
           trailingText: this.demoBusy ? '创建中…' : '',
           showArrow: !this.demoBusy,
           onTap: () => {
@@ -156,6 +157,7 @@ export struct ImportView {
         SettingsItemDivider()
         SettingsRow({
           icon: $r('sys.symbol.qrcode'),
+          iconBackground: $r('sys.color.multi_color_04'),
           title: '从分享码导入',
           subtitle: '粘贴其他设备分享的 ncs://qr 课表编码',
           onTap: () => {
@@ -197,7 +199,8 @@ export struct ImportView {
   @Builder
   private schoolRow(school: SchoolConfig) {
     SettingsRow({
-      icon: $r('sys.symbol.book'),
+      icon: $r('sys.symbol.book_open_fill'),
+      mutedIcon: school.disabled,
       title: school.title,
       subtitle: school.description,
       trailingText: school.disabled ? '暂不可用' : '',
