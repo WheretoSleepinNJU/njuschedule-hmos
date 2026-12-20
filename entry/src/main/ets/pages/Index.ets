@@ -26,6 +26,7 @@ import { AppState } from '../app/AppState';
 import { AppStore } from '../app/AppStore';
 import { HdsTabPage } from '../common/ui/HdsTabPage';
 import { REGULAR_MATERIAL } from '../common/ui/SystemMaterial';
+import { menuItemDividerStyle } from '../common/ui/MenuDivider';
 import { ShellRouter } from '../common/ShellRouter';
 import { DesktopSideBar } from '../common/ui/DesktopSideBar';
 
@@ -241,33 +242,23 @@ struct Index {
     };
   }
 
-  private openImport(): void {
-    this.coursesMenuOpen = false;
-    ShellRouter.push(this.pageStack, 'import', null);
-  }
-
-  private openCreateCourse(): void {
-    this.coursesMenuOpen = false;
-    ShellRouter.replaceOrPush(this.pageStack, 'course-edit', new CourseEditParam(this.store.tableId, 0));
-  }
-
-  private courseMenuItems(): MenuElement[] {
-    return [
-      {
-        value: '教务导入',
-        icon: $r('sys.symbol.book_pages'),
-        action: () => {
-          this.openImport();
-        }
-      },
-      {
-        value: '添加课程',
-        icon: $r('sys.symbol.plus'),
-        action: () => {
-          this.openCreateCourse();
-        }
-      }
-    ];
+  // ArkUI Menu.font 文档默认 Medium，API 26 的 MenuElement 数组实测为 Normal。
+  @Builder
+  private courseMenuItems(): void {
+    Menu() {
+      MenuItem({ content: '教务导入' })
+        .onClick(() => {
+          this.coursesMenuOpen = false;
+          ShellRouter.push(this.pageStack, 'import', null);
+        })
+      MenuItem({ content: '添加课程' })
+        .onClick(() => {
+          this.coursesMenuOpen = false;
+          ShellRouter.replaceOrPush(this.pageStack, 'course-edit', new CourseEditParam(this.store.tableId, 0));
+        })
+    }
+    .font({ weight: FontWeight.Medium })
+    .menuItemDivider(menuItemDividerStyle())
   }
 
   private async loadTableName(): Promise<void> {
@@ -465,7 +456,7 @@ struct Index {
             x: Math.max(0, (this.isWideShell() && this.pageStack.getAllPathName().length > 0 ? this.splitNavWidth : this.getUIContext().px2vp(this.store.windowWidth)) - 32),
             y: this.contentTopSpace() - 2
           })
-          .bindMenu(this.coursesMenuOpen, this.courseMenuItems(), {
+          .bindMenu(this.coursesMenuOpen, this.courseMenuItems, {
             placement: Placement.BottomRight,
             systemMaterial: REGULAR_MATERIAL,
             onDisappear: () => {

@@ -296,25 +296,22 @@ export struct ManageTablesPage {
   }
 
   /** 标题栏「+」菜单：教务导入（与课程页共用 import 入口）/ 新建课表。 */
-  private addMenuItems(): MenuElement[] {
-    return [
-      {
-        value: '教务导入',
-        icon: $r('sys.symbol.book_pages'),
-        action: () => {
+  @Builder
+  private addMenuItems(): void {
+    Menu() {
+      MenuItem({ content: '教务导入' })
+        .onClick(() => {
           this.addMenuOpen = false;
           ShellRouter.push(this.pageStack, 'import', null);
-        }
-      },
-      {
-        value: '添加课表',
-        icon: $r('sys.symbol.plus'),
-        action: () => {
+        })
+      MenuItem({ content: '添加课表' })
+        .onClick(() => {
           this.addMenuOpen = false;
           this.openCreateDialog();
-        }
-      }
-    ];
+        })
+    }
+    .font({ weight: FontWeight.Medium })
+    .menuItemDivider(menuItemDividerStyle())
   }
 
   private openRenameDialog(table: CourseTable): void {
@@ -549,7 +546,7 @@ export struct ManageTablesPage {
             top: HdsMetrics.contentTopInset(px2vp(this.store.windowTopInset)) - 2,
             right: 32
           })
-          .bindMenu(this.addMenuOpen, this.addMenuItems(), {
+          .bindMenu(this.addMenuOpen, this.addMenuItems, {
             placement: Placement.BottomRight,
             systemMaterial: REGULAR_MATERIAL,
             onDisappear: () => {
